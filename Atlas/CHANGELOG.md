@@ -1,5 +1,11 @@
 ## Changelog
 
+### 1.21.0
+
+  * Reimplemented outside-sector ZDO partitioning via packed `ZoneSystem.SectorIndex` values and `OutsideSectorManager`.
+  * Added `ChunkZero` save marshaling and lossless `Utils.SmallPosition` handling for vanilla-compatible saves.
+  * Added server-side `ZDOPeer` cache eviction and teleport ownership release for unmodded clients.
+
 ### 1.20.0
 
   * Modified `SetTimeCreatedDelegate` to be `PostDeserializeZDODelegate` to handle world-chunk edge-cases.

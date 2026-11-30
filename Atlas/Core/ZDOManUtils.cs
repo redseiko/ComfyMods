@@ -53,7 +53,8 @@ public static class ZDOManUtils {
     PluginLogger.LogInfo($"Moved {nonPortalZDOs.Count} non-portal ZDOs from m_portalObjects to sectors.");
   }
 
-  public static void PostDeserializeZDODelegate(ZDOMan zdoManager, ZDO zdo, bool isNewZDO) {
+  public static void PostDeserializeZDODelegate(
+      ZDOMan zdoManager, ZDOMan.ZDOPeer zdoPeer, ZDO zdo, bool isNewZDO) {
     bool isDataModified = false;
     ZDOID uid = zdo.m_uid;
 
@@ -71,6 +72,8 @@ public static class ZDOManUtils {
     if (isDataModified) {
       zdo.DataRevision++;
     }
+
+    OutsideSectorManager.TrackPeerSyncedZdo(zdoPeer, zdo);
 
     if (!zdo.Persistent) {
       return;

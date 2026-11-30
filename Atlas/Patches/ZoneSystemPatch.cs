@@ -5,6 +5,8 @@ using System.Reflection.Emit;
 
 using HarmonyLib;
 
+using UnityEngine;
+
 using static PluginConfig;
 
 [HarmonyPatch(typeof(ZoneSystem))]
@@ -80,5 +82,45 @@ static class ZoneSystemPatch {
     }
 
     return locationVersion;
+  }
+
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(ZoneSystem.GetZone))]
+  static void GetZonePostfix(Vector3 point, ref Vector2s __result) {
+    if (PackedSectorIndex.IsWorldCoordOutsideClamp(point)) {
+      __result = PackedSectorIndex.GetClampedZone(point);
+    }
+  }
+
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(ZoneSystem.GetSectorIndex))]
+  static void GetSectorIndexPostfix(Vector3 point, ref ZoneSystem.SectorIndex __result) {
+    if (PackedSectorIndex.IsOutside(__result)) {
+      __result = ZoneSystem.SectorToIndex(ZoneSystem.GetZone(point));
+    }
+  }
+
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(ZoneSystem.SectorToIndex), typeof(int), typeof(int))]
+  static void SectorToIndexPostfix(int sectorX, int sectorY, ref ZoneSystem.SectorIndex __result) {
+    if (__result.Sector == 0U && (sectorX != -256 || sectorY != -256)) {
+      __result = PackedSectorIndex.PackOutside(sectorX, sectorY);
+    }
+  }
+
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(ZoneSystem.IndexToSector))]
+  static void IndexToSectorPostfix(uint index, ref Vector2s __result) {
+    if ((index & PackedSectorIndex.OutsideFlag) != 0U) {
+      __result = PackedSectorIndex.UnpackOutside(index);
+    }
+  }
+
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(ZoneSystem.GetZonesChunk))]
+  static void GetZonesChunkPostfix(ZoneSystem.SectorIndex sectorIndex, ref ZoneSystem.ChunkIndex __result) {
+    if (PackedSectorIndex.IsOutsideOrInvalid(sectorIndex)) {
+      __result = ZoneSystem.ChunkZero;
+    }
   }
 }
