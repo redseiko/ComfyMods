@@ -1,5 +1,7 @@
 namespace EggTimer;
 
+using System;
+
 using ComfyLib;
 
 using TMPro;
@@ -23,6 +25,12 @@ public sealed class TimerRow {
   public RectTransform BarFillRectTransform { get; private set; }
   public Image BarFillImage { get; private set; }
 
+  bool _hasRendered;
+  string _lastLabel;
+  TimerDisplayStyle _lastDisplayStyle;
+  int _lastRemainingSeconds;
+  int _lastPercentInt;
+
   public TimerRow(Transform parentTransform, int index) {
     Container = CreateContainer(parentTransform, index);
     RectTransform = Container.GetComponent<RectTransform>();
@@ -36,6 +44,11 @@ public sealed class TimerRow {
     GameObject barFill = CreateBarFill(BarBackground.transform);
     BarFillRectTransform = barFill.GetComponent<RectTransform>();
     BarFillImage = barFill.GetComponent<Image>();
+  }
+
+  public void ResetCache() {
+    _hasRendered = false;
+    _lastLabel = null;
   }
 
   public void SetStyle(int fontSize, bool showProgressBar, float horizontalInset, float topOffset) {
@@ -57,8 +70,25 @@ public sealed class TimerRow {
     }
   }
 
-  public void SetProgress(float normalizedFill, Color barColor) {
-    float clampedFill = Mathf.Clamp01(normalizedFill);
+  public void Render(in TimerRowSample rowSample, Color barColor) {
+    if (!_hasRendered || !string.Equals(rowSample.Label, _lastLabel, StringComparison.Ordinal)) {
+      _lastLabel = rowSample.Label;
+      NameLabel.SetText(rowSample.Label);
+    }
+
+    if (!_hasRendered
+        || rowSample.DisplayStyle != _lastDisplayStyle
+        || rowSample.RemainingSeconds != _lastRemainingSeconds
+        || rowSample.PercentInt != _lastPercentInt) {
+      _lastDisplayStyle = rowSample.DisplayStyle;
+      _lastRemainingSeconds = rowSample.RemainingSeconds;
+      _lastPercentInt = rowSample.PercentInt;
+      TimerTextFormatter.WriteValue(ValueLabel, in rowSample);
+    }
+
+    _hasRendered = true;
+
+    float clampedFill = Mathf.Clamp01(rowSample.NormalizedFill);
     BarFillRectTransform.SetAnchorMax(new(clampedFill, 1f));
     BarFillImage.SetColor(barColor);
   }
@@ -132,4 +162,3 @@ public sealed class TimerRow {
     return fill;
   }
 }
-

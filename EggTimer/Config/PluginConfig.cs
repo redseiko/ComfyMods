@@ -27,6 +27,9 @@ public static class PluginConfig {
   public static ConfigEntry<TimerDisplayStyle> CookingStationTimerStyle { get; private set; }
   public static ConfigEntry<TimerDisplayStyle> BeehiveTimerStyle { get; private set; }
   public static ConfigEntry<TimerDisplayStyle> SapCollectorTimerStyle { get; private set; }
+  public static ConfigEntry<TimerDisplayStyle> SmelterTimerStyle { get; private set; }
+  public static ConfigEntry<TimerDisplayStyle> TameableTimerStyle { get; private set; }
+  public static ConfigEntry<TimerDisplayStyle> GrowupTimerStyle { get; private set; }
 
   public static void BindConfig(ConfigFile config) {
     IsModEnabled =
@@ -38,6 +41,12 @@ public static class PluginConfig {
 
     IsModEnabled.OnSettingChanged(TimerCardController.ToggleTimerCardPanel);
 
+    BindPanelConfig(config);
+    BindColorConfig(config);
+    BindTimersConfig(config);
+  }
+
+  static void BindPanelConfig(ConfigFile config) {
     TimerCardPosition =
         config.BindInOrder(
             "Panel",
@@ -93,95 +102,100 @@ public static class PluginConfig {
             "Show TimerCardPanel in paused state when active items are blocked by environment.");
 
     ShowPausedTimers.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+  }
 
-    ActiveStartColor =
-        config.BindInOrder(
-            "Colors",
-            "activeStartColor",
-            new Color(1f, 0.655f, 0.149f, 1f),
-            "Progress color at 0% completion.");
+  static void BindColorConfig(ConfigFile config) {
+    ActiveStartColor = BindColor(
+        config,
+        "activeStartColor",
+        new Color(1f, 0.655f, 0.149f, 1f),
+        "Progress color at 0% completion.");
 
-    ActiveStartColor.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    ActiveEndColor = BindColor(
+        config,
+        "activeEndColor",
+        new Color(0.4f, 0.733f, 0.416f, 1f),
+        "Progress color at 100% completion.");
 
-    ActiveEndColor =
-        config.BindInOrder(
-            "Colors",
-            "activeEndColor",
-            new Color(0.4f, 0.733f, 0.416f, 1f),
-            "Progress color at 100% completion.");
+    DangerColor = BindColor(
+        config,
+        "dangerColor",
+        new Color(0.937f, 0.325f, 0.314f, 1f),
+        "Warning color for overcooking food and fuel shortfalls.");
 
-    ActiveEndColor.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    PausedColor = BindColor(
+        config,
+        "pausedColor",
+        new Color(0.471f, 0.565f, 0.612f, 1f),
+        "Color for paused or environmentally blocked timers.");
+  }
 
-    DangerColor =
-        config.BindInOrder(
-            "Colors",
-            "dangerColor",
-            new Color(0.937f, 0.325f, 0.314f, 1f),
-            "Warning color for overcooking food and fuel shortfalls.");
+  static void BindTimersConfig(ConfigFile config) {
+    PlantTimerStyle = BindTimerStyle(
+        config,
+        "plantTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for growing crops, saplings, and pickable plants.");
 
-    DangerColor.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    FermenterTimerStyle = BindTimerStyle(
+        config,
+        "fermenterTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for fermenter barrels.");
 
-    PausedColor =
-        config.BindInOrder(
-            "Colors",
-            "pausedColor",
-            new Color(0.471f, 0.565f, 0.612f, 1f),
-            "Color for paused or environmentally blocked timers.");
+    EggGrowTimerStyle = BindTimerStyle(
+        config,
+        "eggGrowTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for hatching Chicken and Asksvin eggs.");
 
-    PausedColor.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    CookingStationTimerStyle = BindTimerStyle(
+        config,
+        "cookingStationTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for Cooking Stations and Stone Ovens.");
 
-    PlantTimerStyle =
-        config.BindInOrder(
-            "Timers",
-            "plantTimerStyle",
-            TimerDisplayStyle.CountdownAndPercentage,
-            "Display format for growing crops, saplings, and pickable plants.");
+    BeehiveTimerStyle = BindTimerStyle(
+        config,
+        "beehiveTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for Beehive honey production.");
 
-    PlantTimerStyle.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+    SapCollectorTimerStyle = BindTimerStyle(
+        config,
+        "sapCollectorTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for Sap Extractor production.");
 
-    FermenterTimerStyle =
-        config.BindInOrder(
-            "Timers",
-            "fermenterTimerStyle",
-            TimerDisplayStyle.CountdownAndPercentage,
-            "Display format for fermenter barrels.");
+    SmelterTimerStyle = BindTimerStyle(
+        config,
+        "smelterTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for Smelters, Blast Furnaces, Kilns, Windmills, Spinning Wheels, and Eitr Refineries.");
 
-    FermenterTimerStyle.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+    TameableTimerStyle = BindTimerStyle(
+        config,
+        "tameableTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for creatures being tamed.");
 
-    EggGrowTimerStyle =
-        config.BindInOrder(
-            "Timers",
-            "eggGrowTimerStyle",
-            TimerDisplayStyle.CountdownAndPercentage,
-            "Display format for hatching Chicken and Asksvin eggs.");
+    GrowupTimerStyle = BindTimerStyle(
+        config,
+        "growupTimerStyle",
+        TimerDisplayStyle.CountdownAndPercentage,
+        "Display format for juvenile creatures growing into adults.");
+  }
 
-    EggGrowTimerStyle.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+  static ConfigEntry<Color> BindColor(ConfigFile config, string key, Color defaultValue, string description) {
+    ConfigEntry<Color> entry = config.BindInOrder("Colors", key, defaultValue, description);
+    entry.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    return entry;
+  }
 
-    CookingStationTimerStyle =
-        config.BindInOrder(
-            "Timers",
-            "cookingStationTimerStyle",
-            TimerDisplayStyle.CountdownAndPercentage,
-            "Display format for Cooking Stations and Stone Ovens.");
-
-    CookingStationTimerStyle.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
-
-    BeehiveTimerStyle =
-        config.BindInOrder(
-            "Timers",
-            "beehiveTimerStyle",
-            TimerDisplayStyle.CountdownAndPercentage,
-            "Display format for Beehive honey production.");
-
-    BeehiveTimerStyle.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
-
-    SapCollectorTimerStyle =
-        config.BindInOrder(
-            "Timers",
-            "sapCollectorTimerStyle",
-            TimerDisplayStyle.CountdownAndPercentage,
-            "Display format for Sap Extractor production.");
-
-    SapCollectorTimerStyle.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+  static ConfigEntry<TimerDisplayStyle> BindTimerStyle(
+      ConfigFile config, string key, TimerDisplayStyle defaultValue, string description) {
+    ConfigEntry<TimerDisplayStyle> entry = config.BindInOrder("Timers", key, defaultValue, description);
+    entry.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+    return entry;
   }
 }

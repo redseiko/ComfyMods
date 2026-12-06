@@ -1,5 +1,7 @@
 namespace EggTimer;
 
+using System;
+
 using ComfyLib;
 
 using TMPro;
@@ -35,8 +37,8 @@ public sealed class TimerCardPanel {
   readonly TimerRow[] _rows = new TimerRow[MaxRows];
   int _activeRowCount = 1;
   bool _showDragHint;
-
-  public TimerRow this[int index] => _rows[index];
+  string _lastTitle;
+  string _lastStatusBadge;
 
   public TimerCardPanel(Transform parentTransform) {
     Panel = CreatePanel(parentTransform);
@@ -66,6 +68,36 @@ public sealed class TimerCardPanel {
   public void SetActive(bool active) {
     if (Panel && Panel.activeSelf != active) {
       Panel.SetActive(active);
+    }
+  }
+
+  public void ResetRenderCache() {
+    _lastTitle = null;
+    _lastStatusBadge = null;
+
+    for (int i = 0; i < MaxRows; i++) {
+      _rows[i].ResetCache();
+    }
+  }
+
+  public void Render(TimerCardSample sample) {
+    SetActiveRowCount(sample.RowCount);
+
+    if (!string.Equals(sample.Title, _lastTitle, StringComparison.Ordinal)) {
+      _lastTitle = sample.Title;
+      TitleLabel.SetText(sample.Title);
+    }
+
+    StatusBadge.SetColor(EvaluateBarColor(sample.HeaderState, sample.HeaderFill));
+
+    if (!string.Equals(sample.StatusBadge, _lastStatusBadge, StringComparison.Ordinal)) {
+      _lastStatusBadge = sample.StatusBadge;
+      StatusBadge.SetText(sample.StatusBadge);
+    }
+
+    for (int i = 0; i < sample.RowCount; i++) {
+      ref TimerRowSample rowSample = ref sample.Rows[i];
+      _rows[i].Render(in rowSample, EvaluateBarColor(rowSample.BarState, rowSample.NormalizedFill));
     }
   }
 
@@ -114,7 +146,7 @@ public sealed class TimerCardPanel {
     RecalculateLayout();
   }
 
-  public Color EvaluateBarColor(TimerBarState state, float normalizedFill) {
+  static Color EvaluateBarColor(TimerBarState state, float normalizedFill) {
     return state switch {
       TimerBarState.Active => Color.Lerp(ActiveStartColor.Value, ActiveEndColor.Value, Mathf.Clamp01(normalizedFill)),
       TimerBarState.Complete => ActiveEndColor.Value,

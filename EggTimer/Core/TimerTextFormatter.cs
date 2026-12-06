@@ -2,7 +2,7 @@ namespace EggTimer;
 
 using TMPro;
 
-public static class ZeroAllocTimerText {
+public static class TimerTextFormatter {
   static readonly char[] _buffer = new char[32];
 
   public static void WriteValue(TMP_Text textComponent, in TimerRowSample row) {
@@ -64,13 +64,30 @@ public static class ZeroAllocTimerText {
   }
 
   static void AppendInt(ref int length, int value) {
-    if (value >= 100) {
-      AppendInt(ref length, value / 10);
-      _buffer[length++] = (char) ('0' + (value % 10));
-    } else if (value >= 10) {
+    if (value <= 0) {
+      _buffer[length++] = '0';
+      return;
+    }
+
+    if (value < 10) {
+      _buffer[length++] = (char) ('0' + value);
+      return;
+    }
+
+    if (value < 100) {
       AppendTwoDigits(ref length, value);
-    } else {
-      _buffer[length++] = (char) ('0' + (value < 0 ? 0 : value));
+      return;
+    }
+
+    int start = length;
+
+    while (value > 0) {
+      _buffer[length++] = (char) ('0' + (value % 10));
+      value /= 10;
+    }
+
+    for (int left = start, right = length - 1; left < right; left++, right--) {
+      (_buffer[right], _buffer[left]) = (_buffer[left], _buffer[right]);
     }
   }
 }

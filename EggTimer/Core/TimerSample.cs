@@ -8,6 +8,9 @@ public enum TimedTargetKind {
   CookingStation = 4,
   Beehive = 5,
   SapCollector = 6,
+  Smelter = 7,
+  Tameable = 8,
+  Growup = 9,
 }
 
 public enum TimerBarState {
@@ -39,6 +42,5 @@ public sealed class TimerCardSample {
   public TimerBarState HeaderState;
   public float HeaderFill;
   public int RowCount;
-  public int SecondStateHash;
   public readonly TimerRowSample[] Rows = new TimerRowSample[TimerCardPanel.MaxRows];
 }
