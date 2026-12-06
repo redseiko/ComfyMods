@@ -2,10 +2,10 @@ namespace EggTimer;
 
 using static PluginConfig;
 
-public static class BeehiveSampler {
+public static class BeehiveTimer {
   const double InterpolationCapSeconds = 10.5;
 
-  public static bool TrySample(Beehive beehive, string title, string outputLabel, TimerCardSample sample) {
+  public static bool TryRead(Beehive beehive, string title, TimerInfo info) {
     TimerDisplayStyle style = BeehiveTimerStyle.Value;
 
     if (style == TimerDisplayStyle.Disabled
@@ -36,28 +36,27 @@ public static class BeehiveSampler {
       return false;
     }
 
+    string outputLabel = LocalizationCache.GetItemName(beehive.m_honeyItem, "Honey");
     double baseProduct = zdo.GetFloat(ZDOVars.s_product, 0f);
 
     if (!beehive.CheckBiome()) {
-      TimerMath.PopulateSingleRowPaused(sample, title, outputLabel, "Wrong Biome", baseProduct, totalSeconds, style);
+      info.SetSinglePaused(title, outputLabel, "Wrong Biome", baseProduct, totalSeconds, style);
       return true;
     }
 
     if (!beehive.HaveFreeSpace()) {
-      TimerMath.PopulateSingleRowPaused(sample, title, outputLabel, "Need Space", baseProduct, totalSeconds, style);
+      info.SetSinglePaused(title, outputLabel, "Need Space", baseProduct, totalSeconds, style);
       return true;
     }
 
-    double interpolatedElapsed =
-        baseProduct + TimerMath.GetInterpolatedSubTickDelta(zdo, InterpolationCapSeconds);
+    double elapsedSeconds = baseProduct + NetworkClock.GetSubTickDelta(zdo, InterpolationCapSeconds);
 
-    TimerMath.PopulateSingleRowProgress(
-        sample,
+    info.SetSingleProgress(
         title,
         rowLabel: outputLabel,
-        activeBadge: "Happy",
-        completeBadge: "Ready",
-        interpolatedElapsed,
+        activeStatus: "Happy",
+        completeStatus: "Ready",
+        elapsedSeconds,
         totalSeconds,
         style);
 

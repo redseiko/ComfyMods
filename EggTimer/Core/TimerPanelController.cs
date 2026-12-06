@@ -8,22 +8,23 @@ using UnityEngine;
 
 using static PluginConfig;
 
-public static class TimerCardController {
-  static readonly TimerCardSample _liveSample = new();
-  static readonly TimerCardSample _previewSample = CreateMenuPreviewSample();
+public static class TimerPanelController {
+  static readonly TimerInfo _liveInfo = new();
+  static readonly TimerInfo _previewInfo = TimerInfo.CreatePreview();
 
   static Coroutine _updateCoroutine;
   static GameObject _lastHoverObject;
-  static TimedTarget _currentTarget;
+  static TimerTarget _currentTarget;
   static bool _isMenuOpen;
+  static int _menuSortingOrder = 10;
 
-  public static TimerCardPanel CardPanel { get; private set; }
+  public static TimerPanel TimerPanel { get; private set; }
 
   public static bool HasValidPanel() {
-    return CardPanel?.Panel;
+    return TimerPanel?.Panel;
   }
 
-  public static void ToggleTimerCardPanel() {
+  public static void ToggleTimerPanel() {
     DestroyPanel();
 
     if (IsModEnabled.Value && Hud.m_instance && Hud.m_instance.m_rootObject) {
@@ -38,12 +39,12 @@ public static class TimerCardController {
       return;
     }
 
-    CardPanel = new TimerCardPanel(hud.m_rootObject.transform);
-    CardPanel.RectTransform.SetPosition(TimerCardPosition.Value);
-    CardPanel.PanelDragger.OnPanelDragEnd.AddListener(OnPanelDragEnd);
+    TimerPanel = new TimerPanel(hud.m_rootObject.transform);
+    TimerPanel.RectTransform.SetPosition(TimerPanelPosition.Value);
+    TimerPanel.PanelDragger.OnPanelDragEnd.AddListener(OnPanelDragEnd);
 
     _isMenuOpen = Menu.m_instance && Menu.m_instance.m_root && Menu.m_instance.m_root.gameObject.activeSelf;
-    _updateCoroutine = hud.StartCoroutine(UpdateTimerCardCoroutine());
+    _updateCoroutine = hud.StartCoroutine(UpdateTimerPanelCoroutine());
 
     ApplyCurrentState();
   }
@@ -57,11 +58,11 @@ public static class TimerCardController {
     _lastHoverObject = null;
     _currentTarget = default;
 
-    if (CardPanel?.Panel) {
-      Object.Destroy(CardPanel.Panel);
+    if (TimerPanel?.Panel) {
+      Object.Destroy(TimerPanel.Panel);
     }
 
-    CardPanel = null;
+    TimerPanel = null;
   }
 
   public static void OnCrosshairUpdated(Player player) {
@@ -73,7 +74,7 @@ public static class TimerCardController {
       if (_lastHoverObject != null || _currentTarget.IsValid) {
         _lastHoverObject = null;
         _currentTarget = default;
-        CardPanel.SetActive(false);
+        TimerPanel.SetActive(false);
       }
 
       return;
@@ -86,18 +87,23 @@ public static class TimerCardController {
     }
 
     _lastHoverObject = hoverObject;
-    _currentTarget = TimedTargetResolver.Resolve(hoverObject);
-    RefreshGameplayCard();
+    _currentTarget = HoverTargetSelector.Select(hoverObject);
+    RefreshGameplayPanel();
   }
 
-  public static void SetMenuOpen(bool isMenuOpen) {
+  public static void SetMenuOpen(bool isMenuOpen, int menuSortingOrder = 10) {
     _isMenuOpen = isMenuOpen;
+
+    if (isMenuOpen) {
+      _menuSortingOrder = menuSortingOrder;
+    }
+
     ApplyCurrentState();
   }
 
   public static void SetPanelPosition(Vector2 position) {
     if (HasValidPanel()) {
-      CardPanel.RectTransform.SetPosition(position);
+      TimerPanel.RectTransform.SetPosition(position);
     }
   }
 
@@ -106,8 +112,8 @@ public static class TimerCardController {
       return;
     }
 
-    CardPanel.RefreshStyle();
-    CardPanel.ResetRenderCache();
+    TimerPanel.RefreshStyle();
+    TimerPanel.ResetRenderCache();
     ApplyCurrentState();
   }
 
@@ -118,14 +124,14 @@ public static class TimerCardController {
 
     if (Player.m_localPlayer) {
       _lastHoverObject = Player.m_localPlayer.m_hovering;
-      _currentTarget = TimedTargetResolver.Resolve(_lastHoverObject);
+      _currentTarget = HoverTargetSelector.Select(_lastHoverObject);
     }
 
-    CardPanel.ResetRenderCache();
+    TimerPanel.ResetRenderCache();
     ApplyCurrentState();
   }
 
-  static IEnumerator UpdateTimerCardCoroutine() {
+  static IEnumerator UpdateTimerPanelCoroutine() {
     WaitForSeconds waitInterval = new(seconds: 0.2f);
 
     while (true) {
@@ -136,15 +142,15 @@ public static class TimerCardController {
       }
 
       if (_isMenuOpen) {
-        if (_currentTarget.IsValid && _currentTarget.TrySample(_liveSample)) {
-          CardPanel.Render(_liveSample);
+        if (_currentTarget.IsValid && _currentTarget.TryRead(_liveInfo)) {
+          TimerPanel.Render(_liveInfo);
         }
 
         continue;
       }
 
       if (_currentTarget.IsValid) {
-        RefreshGameplayCard();
+        RefreshGameplayPanel();
       }
     }
   }
@@ -158,15 +164,7 @@ public static class TimerCardController {
   }
 
   static void OnPanelDragEnd(Vector2 anchoredPosition) {
-    TimerCardPosition.Value = anchoredPosition;
-  }
-
-  static int GetMenuSortingOrder() {
-    if (Menu.m_instance && Menu.m_instance.TryGetComponentInParent(out Canvas menuCanvas)) {
-      return menuCanvas.sortingOrder;
-    }
-
-    return 10;
+    TimerPanelPosition.Value = anchoredPosition;
   }
 
   static void ApplyCurrentState() {
@@ -175,53 +173,32 @@ public static class TimerCardController {
     }
 
     if (_isMenuOpen) {
-      CardPanel.SetActive(true);
-      CardPanel.SetMenuInteractive(true, GetMenuSortingOrder());
+      TimerPanel.SetActive(true);
+      TimerPanel.SetMenuInteractive(true, _menuSortingOrder);
 
-      if (_currentTarget.IsValid && _currentTarget.TrySample(_liveSample)) {
-        CardPanel.Render(_liveSample);
+      if (_currentTarget.IsValid && _currentTarget.TryRead(_liveInfo)) {
+        TimerPanel.Render(_liveInfo);
       } else {
-        CardPanel.Render(_previewSample);
+        TimerPanel.Render(_previewInfo);
       }
 
       return;
     }
 
-    CardPanel.SetMenuInteractive(false);
-    RefreshGameplayCard();
+    TimerPanel.SetMenuInteractive(false);
+    RefreshGameplayPanel();
   }
 
-  static void RefreshGameplayCard() {
+  static void RefreshGameplayPanel() {
     if (!_currentTarget.IsValid
         || IsGameplayHoverBlocked()
-        || !_currentTarget.TrySample(_liveSample)
-        || (_liveSample.HeaderState == TimerBarState.Paused && !ShowPausedTimers.Value)) {
-      CardPanel.SetActive(false);
+        || !_currentTarget.TryRead(_liveInfo)
+        || (_liveInfo.HeaderStatus == TimerStatus.Paused && !ShowPausedTimers.Value)) {
+      TimerPanel.SetActive(false);
       return;
     }
 
-    CardPanel.SetActive(true);
-    CardPanel.Render(_liveSample);
-  }
-
-  static TimerCardSample CreateMenuPreviewSample() {
-    TimerCardSample sample = new() {
-      Title = "EggTimer",
-      StatusBadge = "Preview",
-      HeaderState = TimerBarState.Active,
-      HeaderFill = 0.64f,
-      RowCount = 1,
-    };
-
-    sample.Rows[0] = new TimerRowSample {
-      Label = "Remaining",
-      NormalizedFill = 0.64f,
-      RemainingSeconds = 754,
-      PercentInt = 64,
-      DisplayStyle = TimerDisplayStyle.CountdownAndPercentage,
-      BarState = TimerBarState.Active,
-    };
-
-    return sample;
+    TimerPanel.SetActive(true);
+    TimerPanel.Render(_liveInfo);
   }
 }

@@ -10,7 +10,7 @@ static class HudPatch {
   [HarmonyPatch(nameof(Hud.Awake))]
   static void AwakePostfix(Hud __instance) {
     if (IsModEnabled.Value) {
-      TimerCardController.CreatePanel(__instance);
+      TimerPanelController.CreatePanel(__instance);
     }
   }
 
@@ -18,13 +18,13 @@ static class HudPatch {
   [HarmonyPatch(nameof(Hud.UpdateCrosshair))]
   static void UpdateCrosshairPostfix(Player player) {
     if (IsModEnabled.Value) {
-      TimerCardController.OnCrosshairUpdated(player);
+      TimerPanelController.OnCrosshairUpdated(player);
     }
   }
 
   [HarmonyPrefix]
   [HarmonyPatch(nameof(Hud.OnDestroy))]
   static void OnDestroyPrefix() {
-    TimerCardController.DestroyPanel();
+    TimerPanelController.DestroyPanel();
   }
 }

@@ -2,10 +2,10 @@ namespace EggTimer;
 
 using static PluginConfig;
 
-public static class SapCollectorSampler {
+public static class SapCollectorTimer {
   const double InterpolationCapSeconds = 5.5;
 
-  public static bool TrySample(SapCollector sapCollector, string title, string outputLabel, TimerCardSample sample) {
+  public static bool TryRead(SapCollector sapCollector, string title, TimerInfo info) {
     TimerDisplayStyle style = SapCollectorTimerStyle.Value;
 
     if (style == TimerDisplayStyle.Disabled
@@ -32,30 +32,28 @@ public static class SapCollectorSampler {
       return false;
     }
 
+    string outputLabel = LocalizationCache.GetItemName(sapCollector.m_spawnItem, "Sap");
     double baseProduct = zdo.GetFloat(ZDOVars.s_product, 0f);
 
     if (!sapCollector.m_root) {
-      TimerMath.PopulateSingleRowPaused(sample, title, outputLabel, "Not Connected", baseProduct, totalSeconds, style);
+      info.SetSinglePaused(title, outputLabel, "Not Connected", baseProduct, totalSeconds, style);
       return true;
     }
 
     if (!sapCollector.m_root.CanDrain(1f)) {
-      TimerMath.PopulateSingleRowPaused(sample, title, outputLabel, "Root Empty", baseProduct, totalSeconds, style);
+      info.SetSinglePaused(title, outputLabel, "Root Empty", baseProduct, totalSeconds, style);
       return true;
     }
 
-    double interpolatedElapsed =
-        baseProduct + TimerMath.GetInterpolatedSubTickDelta(zdo, InterpolationCapSeconds);
+    double elapsedSeconds = baseProduct + NetworkClock.GetSubTickDelta(zdo, InterpolationCapSeconds);
+    string activeStatus = sapCollector.m_root.IsLevelLow() ? "Draining Slow" : "Draining";
 
-    string activeBadge = sapCollector.m_root.IsLevelLow() ? "Draining Slow" : "Draining";
-
-    TimerMath.PopulateSingleRowProgress(
-        sample,
+    info.SetSingleProgress(
         title,
         rowLabel: outputLabel,
-        activeBadge,
-        completeBadge: "Ready",
-        interpolatedElapsed,
+        activeStatus,
+        completeStatus: "Ready",
+        elapsedSeconds,
         totalSeconds,
         style);
 

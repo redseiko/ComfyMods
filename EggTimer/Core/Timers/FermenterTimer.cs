@@ -2,11 +2,8 @@ namespace EggTimer;
 
 using static PluginConfig;
 
-public static class FermenterSampler {
-  static int _cachedContentHash;
-  static string _cachedContentLabel = "Fermenting";
-
-  public static bool TrySample(Fermenter fermenter, string title, TimerCardSample sample) {
+public static class FermenterTimer {
+  public static bool TryRead(Fermenter fermenter, string title, TimerInfo info) {
     TimerDisplayStyle style = FermenterTimerStyle.Value;
 
     if (style == TimerDisplayStyle.Disabled
@@ -34,8 +31,8 @@ public static class FermenterSampler {
     string contentLabel = GetContentLabel(fermenter);
 
     if (!fermenter.m_hasRoof || fermenter.m_exposed) {
-      string pausedBadge = !fermenter.m_hasRoof ? "No Roof" : "Exposed";
-      TimerMath.PopulateSingleRowPaused(sample, title, contentLabel, pausedBadge, elapsedSeconds: 0.0, totalSeconds, style);
+      string pausedStatus = !fermenter.m_hasRoof ? "No Roof" : "Exposed";
+      info.SetSinglePaused(title, contentLabel, pausedStatus, elapsedSeconds: 0.0, totalSeconds, style);
       return true;
     }
 
@@ -45,12 +42,11 @@ public static class FermenterSampler {
       return false;
     }
 
-    TimerMath.PopulateSingleRowProgress(
-        sample,
+    info.SetSingleProgress(
         title,
         rowLabel: contentLabel,
-        activeBadge: "Fermenting",
-        completeBadge: "Ready",
+        activeStatus: "Fermenting",
+        completeStatus: "Ready",
         elapsedSeconds,
         totalSeconds,
         style);
@@ -65,19 +61,12 @@ public static class FermenterSampler {
       return "Fermenting";
     }
 
-    if (contentHash == _cachedContentHash) {
-      return _cachedContentLabel;
+    Fermenter.ItemConversion conversion = fermenter.GetItemConversion(contentHash);
+
+    if (conversion?.m_to != null) {
+      return LocalizationCache.GetItemName(conversion.m_to, "Fermenting");
     }
 
-    Fermenter.ItemConversion conversion = fermenter.GetItemConversion(contentHash);
-    string rawName =
-        conversion?.m_to != null
-            ? conversion.m_to.m_itemData.m_shared.m_name
-            : fermenter.GetContentName();
-
-    _cachedContentHash = contentHash;
-    _cachedContentLabel = TimerMath.LocalizeOrFallback(rawName, "Fermenting");
-
-    return _cachedContentLabel;
+    return LocalizationCache.Localize(fermenter.GetContentName(), "Fermenting");
   }
 }

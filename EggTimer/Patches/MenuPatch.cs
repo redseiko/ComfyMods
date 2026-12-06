@@ -2,6 +2,8 @@ namespace EggTimer;
 
 using System;
 
+using ComfyLib;
+
 using HarmonyLib;
 
 using UnityEngine;
@@ -31,19 +33,26 @@ static class MenuPatch {
     }
   }
 
+  static int GetMenuSortingOrder(Menu menu) {
+    if (menu && menu.TryGetComponentInParent(out Canvas menuCanvas)) {
+      return menuCanvas.sortingOrder;
+    }
+
+    return 10;
+  }
+
   [HarmonyPostfix]
   [HarmonyPatch(nameof(Menu.Show))]
   static void ShowPostfix(Menu __instance) {
     if (IsModEnabled.Value) {
       SetupMenu(__instance);
-      TimerCardController.SetMenuOpen(true);
+      TimerPanelController.SetMenuOpen(true, GetMenuSortingOrder(__instance));
     }
   }
 
   [HarmonyPostfix]
   [HarmonyPatch(nameof(Menu.Hide))]
   static void HidePostfix() {
-    TimerCardController.SetMenuOpen(false);
+    TimerPanelController.SetMenuOpen(false);
   }
 }
-

@@ -5,12 +5,13 @@ using TMPro;
 public static class TimerTextFormatter {
   static readonly char[] _buffer = new char[32];
 
-  public static void WriteValue(TMP_Text textComponent, in TimerRowSample row) {
+  public static void WriteValue(TMP_Text textComponent, in TimerRowInfo row) {
     int length = 0;
 
     switch (row.DisplayStyle) {
       case TimerDisplayStyle.Percentage:
         AppendInt(ref length, row.PercentInt);
+
         _buffer[length++] = '%';
         break;
 
@@ -20,9 +21,12 @@ public static class TimerTextFormatter {
 
       case TimerDisplayStyle.CountdownAndPercentage:
         AppendDuration(ref length, row.RemainingSeconds);
+
         _buffer[length++] = ' ';
         _buffer[length++] = '(';
+
         AppendInt(ref length, row.PercentInt);
+
         _buffer[length++] = '%';
         _buffer[length++] = ')';
         break;
@@ -39,21 +43,30 @@ public static class TimerTextFormatter {
 
     if (hours > 0) {
       AppendInt(ref length, hours);
+
       _buffer[length++] = 'h';
       _buffer[length++] = ' ';
+
       AppendTwoDigits(ref length, minutes);
+
       _buffer[length++] = 'm';
       _buffer[length++] = ' ';
+
       AppendTwoDigits(ref length, seconds);
+
       _buffer[length++] = 's';
     } else if (minutes > 0) {
       AppendInt(ref length, minutes);
+
       _buffer[length++] = 'm';
       _buffer[length++] = ' ';
+
       AppendTwoDigits(ref length, seconds);
+
       _buffer[length++] = 's';
     } else {
       AppendInt(ref length, seconds);
+
       _buffer[length++] = 's';
     }
   }

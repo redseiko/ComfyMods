@@ -9,10 +9,10 @@ using UnityEngine;
 public static class PluginConfig {
   public static ConfigEntry<bool> IsModEnabled { get; private set; }
 
-  public static ConfigEntry<Vector2> TimerCardPosition { get; private set; }
-  public static ConfigEntry<float> TimerCardWidth { get; private set; }
-  public static ConfigEntry<int> TimerCardFontSize { get; private set; }
-  public static ConfigEntry<Color> TimerCardBackgroundColor { get; private set; }
+  public static ConfigEntry<Vector2> TimerPanelPosition { get; private set; }
+  public static ConfigEntry<float> TimerPanelWidth { get; private set; }
+  public static ConfigEntry<int> TimerPanelFontSize { get; private set; }
+  public static ConfigEntry<Color> TimerPanelBackgroundColor { get; private set; }
   public static ConfigEntry<bool> ShowProgressBar { get; private set; }
   public static ConfigEntry<bool> ShowPausedTimers { get; private set; }
 
@@ -30,6 +30,7 @@ public static class PluginConfig {
   public static ConfigEntry<TimerDisplayStyle> SmelterTimerStyle { get; private set; }
   public static ConfigEntry<TimerDisplayStyle> TameableTimerStyle { get; private set; }
   public static ConfigEntry<TimerDisplayStyle> GrowupTimerStyle { get; private set; }
+  public static ConfigEntry<TimerDisplayStyle> FireplaceTimerStyle { get; private set; }
 
   public static void BindConfig(ConfigFile config) {
     IsModEnabled =
@@ -39,7 +40,7 @@ public static class PluginConfig {
             true,
             "Globally enable or disable this mod.");
 
-    IsModEnabled.OnSettingChanged(TimerCardController.ToggleTimerCardPanel);
+    IsModEnabled.OnSettingChanged(TimerPanelController.ToggleTimerPanel);
 
     BindPanelConfig(config);
     BindColorConfig(config);
@@ -47,43 +48,43 @@ public static class PluginConfig {
   }
 
   static void BindPanelConfig(ConfigFile config) {
-    TimerCardPosition =
+    TimerPanelPosition =
         config.BindInOrder(
             "Panel",
-            "timerCardPosition",
+            "timerPanelPosition",
             new Vector2(0f, -72f),
-            "TimerCardPanel position offset from screen center.");
+            "TimerPanel position offset from screen center.");
 
-    TimerCardPosition.OnSettingChanged(TimerCardController.SetPanelPosition);
+    TimerPanelPosition.OnSettingChanged(TimerPanelController.SetPanelPosition);
 
-    TimerCardWidth =
+    TimerPanelWidth =
         config.BindInOrder(
             "Panel",
-            "timerCardWidth",
+            "timerPanelWidth",
             250f,
-            "TimerCardPanel width in pixels.",
+            "TimerPanel width in pixels.",
             new AcceptableValueRange<float>(160f, 450f));
 
-    TimerCardWidth.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    TimerPanelWidth.OnSettingChanged(TimerPanelController.RefreshPanelStyle);
 
-    TimerCardFontSize =
+    TimerPanelFontSize =
         config.BindInOrder(
             "Panel",
-            "timerCardFontSize",
+            "timerPanelFontSize",
             14,
-            "TimerCardPanel font size.",
+            "TimerPanel font size.",
             new AcceptableValueRange<int>(10, 28));
 
-    TimerCardFontSize.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    TimerPanelFontSize.OnSettingChanged(TimerPanelController.RefreshPanelStyle);
 
-    TimerCardBackgroundColor =
+    TimerPanelBackgroundColor =
         config.BindInOrder(
             "Panel",
-            "timerCardBackgroundColor",
+            "timerPanelBackgroundColor",
             new Color(0f, 0f, 0f, 0.75f),
-            "TimerCardPanel background color.");
+            "TimerPanel background color.");
 
-    TimerCardBackgroundColor.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    TimerPanelBackgroundColor.OnSettingChanged(TimerPanelController.RefreshPanelStyle);
 
     ShowProgressBar =
         config.BindInOrder(
@@ -92,16 +93,16 @@ public static class PluginConfig {
             true,
             "Show the horizontal progress bar on timer rows.");
 
-    ShowProgressBar.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    ShowProgressBar.OnSettingChanged(TimerPanelController.RefreshPanelStyle);
 
     ShowPausedTimers =
         config.BindInOrder(
             "Panel",
             "showPausedTimers",
             true,
-            "Show TimerCardPanel in paused state when active items are blocked by environment.");
+            "Show TimerPanel in paused state when active items are blocked by environment.");
 
-    ShowPausedTimers.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+    ShowPausedTimers.OnSettingChanged(TimerPanelController.OnTimerConfigChanged);
   }
 
   static void BindColorConfig(ConfigFile config) {
@@ -184,18 +185,24 @@ public static class PluginConfig {
         "growupTimerStyle",
         TimerDisplayStyle.CountdownAndPercentage,
         "Display format for juvenile creatures growing into adults.");
+
+    FireplaceTimerStyle = BindTimerStyle(
+        config,
+        "fireplaceTimerStyle",
+        TimerDisplayStyle.Disabled,
+        "Display format for Fireplace, Hearth, Torch, and Brazier burn time (disabled by default).");
   }
 
   static ConfigEntry<Color> BindColor(ConfigFile config, string key, Color defaultValue, string description) {
     ConfigEntry<Color> entry = config.BindInOrder("Colors", key, defaultValue, description);
-    entry.OnSettingChanged(TimerCardController.RefreshPanelStyle);
+    entry.OnSettingChanged(TimerPanelController.RefreshPanelStyle);
     return entry;
   }
 
   static ConfigEntry<TimerDisplayStyle> BindTimerStyle(
       ConfigFile config, string key, TimerDisplayStyle defaultValue, string description) {
     ConfigEntry<TimerDisplayStyle> entry = config.BindInOrder("Timers", key, defaultValue, description);
-    entry.OnSettingChanged(TimerCardController.OnTimerConfigChanged);
+    entry.OnSettingChanged(TimerPanelController.OnTimerConfigChanged);
     return entry;
   }
 }

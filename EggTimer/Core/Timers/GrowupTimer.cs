@@ -2,8 +2,8 @@ namespace EggTimer;
 
 using static PluginConfig;
 
-public static class GrowupSampler {
-  public static bool TrySample(Growup growup, string title, TimerCardSample sample) {
+public static class GrowupTimer {
+  public static bool TryRead(Growup growup, string title, TimerInfo info) {
     TimerDisplayStyle style = GrowupTimerStyle.Value;
 
     if (style == TimerDisplayStyle.Disabled || !growup || !ZNet.m_instance) {
@@ -23,19 +23,15 @@ public static class GrowupSampler {
       return false;
     }
 
-    double elapsedSeconds = baseAI.GetTimeSinceSpawned().TotalSeconds;
-
-    TimerMath.PopulateSingleRowProgress(
-        sample,
+    info.SetSingleProgress(
         title,
         rowLabel: "Growing",
-        activeBadge: "Growing",
-        completeBadge: "Ready",
-        elapsedSeconds,
+        activeStatus: "Growing",
+        completeStatus: "Ready",
+        elapsedSeconds: baseAI.GetTimeSinceSpawned().TotalSeconds,
         totalSeconds,
         style);
 
     return true;
   }
 }
-

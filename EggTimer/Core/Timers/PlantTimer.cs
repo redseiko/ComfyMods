@@ -2,8 +2,8 @@ namespace EggTimer;
 
 using static PluginConfig;
 
-public static class PlantSampler {
-  public static bool TrySample(Plant plant, string title, TimerCardSample sample) {
+public static class PlantTimer {
+  public static bool TryRead(Plant plant, string title, TimerInfo info) {
     TimerDisplayStyle style = PlantTimerStyle.Value;
 
     if (style == TimerDisplayStyle.Disabled
@@ -21,12 +21,11 @@ public static class PlantSampler {
       return false;
     }
 
-    TimerMath.PopulateSingleRowProgress(
-        sample,
+    info.SetSingleProgress(
         title,
         rowLabel: "Remaining",
-        activeBadge: "Growing",
-        completeBadge: "Ready",
+        activeStatus: "Growing",
+        completeStatus: "Ready",
         elapsedSeconds: plant.TimeSincePlanted(),
         totalSeconds,
         style);
