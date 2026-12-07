@@ -107,6 +107,13 @@ public static class TimerPanelController {
     }
   }
 
+  public static void SetPanelGrowDirection(PanelGrowDirection growDirection) {
+    if (HasValidPanel()) {
+      Vector2 adjustedPosition = TimerPanel.SetGrowDirection(growDirection);
+      TimerPanelPosition.Value = adjustedPosition;
+    }
+  }
+
   public static void RefreshPanelStyle() {
     if (!HasValidPanel()) {
       return;

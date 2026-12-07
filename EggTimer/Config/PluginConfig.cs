@@ -10,6 +10,7 @@ public static class PluginConfig {
   public static ConfigEntry<bool> IsModEnabled { get; private set; }
 
   public static ConfigEntry<Vector2> TimerPanelPosition { get; private set; }
+  public static ConfigEntry<PanelGrowDirection> TimerPanelGrowDirection { get; private set; }
   public static ConfigEntry<float> TimerPanelWidth { get; private set; }
   public static ConfigEntry<int> TimerPanelFontSize { get; private set; }
   public static ConfigEntry<Color> TimerPanelBackgroundColor { get; private set; }
@@ -56,6 +57,15 @@ public static class PluginConfig {
             "TimerPanel position offset from screen center.");
 
     TimerPanelPosition.OnSettingChanged(TimerPanelController.SetPanelPosition);
+
+    TimerPanelGrowDirection =
+        config.BindInOrder(
+            "Panel",
+            "timerPanelGrowDirection",
+            PanelGrowDirection.TopDown,
+            "Direction TimerPanel expands as rows are added (TopDown pins top edge; BottomUp pins bottom edge).");
+
+    TimerPanelGrowDirection.OnSettingChanged(TimerPanelController.SetPanelGrowDirection);
 
     TimerPanelWidth =
         config.BindInOrder(

@@ -7,6 +7,8 @@ using TMPro;
 using UnityEngine;
 
 public sealed class TimerDragHint {
+  public const float OuterOffset = 4f;
+
   public TextMeshProUGUI Label { get; private set; }
   public bool IsVisible { get; private set; }
 
@@ -22,16 +24,27 @@ public sealed class TimerDragHint {
     }
   }
 
-  public float SetStyle(int baseFontSize, float horizontalPadding, float topOffset) {
+  public void SetStyle(int baseFontSize, PanelGrowDirection growDirection) {
     int hintFontSize = Mathf.Max(10, baseFontSize - 2);
     float height = hintFontSize + 4f;
 
     Label.SetFontSize(hintFontSize);
-    Label.rectTransform
-        .SetPosition(new(0f, -topOffset))
-        .SetSizeDelta(new(-(horizontalPadding * 2f), height));
 
-    return height;
+    if (growDirection == PanelGrowDirection.BottomUp) {
+      Label.rectTransform
+          .SetAnchorMin(Vector2.up)
+          .SetAnchorMax(Vector2.one)
+          .SetPivot(new(0.5f, 0f))
+          .SetPosition(new(0f, OuterOffset))
+          .SetSizeDelta(new(0f, height));
+    } else {
+      Label.rectTransform
+          .SetAnchorMin(Vector2.zero)
+          .SetAnchorMax(Vector2.right)
+          .SetPivot(new(0.5f, 1f))
+          .SetPosition(new(0f, -OuterOffset))
+          .SetSizeDelta(new(0f, height));
+    }
   }
 
   static TextMeshProUGUI CreateLabel(Transform parentTransform) {
@@ -43,13 +56,6 @@ public sealed class TimerDragHint {
         .SetColor(TimerPalette.DragHintColor)
         .SetRaycastTarget(false)
         .SetText("Drag to move");
-
-    label.rectTransform
-        .SetAnchorMin(Vector2.up)
-        .SetAnchorMax(Vector2.one)
-        .SetPivot(new(0.5f, 1f))
-        .SetPosition(Vector2.zero)
-        .SetSizeDelta(new(-20f, 16f));
 
     label.gameObject.SetActive(false);
 

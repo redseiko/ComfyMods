@@ -27,9 +27,12 @@ public sealed class TimerPanel {
 
   readonly TimerRow[] _rows = new TimerRow[TimerInfo.MaxRows];
   int _activeRowCount = 1;
+  PanelGrowDirection _growDirection;
 
   public TimerPanel(Transform parentTransform) {
-    Panel = CreatePanel(parentTransform);
+    _growDirection = TimerPanelGrowDirection.Value;
+
+    Panel = CreatePanel(parentTransform, _growDirection);
     RectTransform = Panel.GetComponent<RectTransform>();
     Background = Panel.GetComponent<Image>();
 
@@ -90,6 +93,24 @@ public sealed class TimerPanel {
     }
   }
 
+  public Vector2 SetGrowDirection(PanelGrowDirection growDirection) {
+    Vector2 oldPivot = RectTransform.pivot;
+    Vector2 newPivot = GetPivot(growDirection);
+    Vector2 size = RectTransform.sizeDelta;
+
+    Vector2 adjustedPosition =
+        RectTransform.anchoredPosition
+        + new Vector2((newPivot.x - oldPivot.x) * size.x, (newPivot.y - oldPivot.y) * size.y);
+
+    _growDirection = growDirection;
+    RectTransform
+        .SetPivot(newPivot)
+        .SetPosition(adjustedPosition);
+
+    DragHint.SetStyle(TimerPanelFontSize.Value, _growDirection);
+    return adjustedPosition;
+  }
+
   public void SetMenuInteractive(bool isMenuOpen, int menuSortingOrder = 0) {
     if (SubCanvas && Panel && Panel.activeInHierarchy) {
       SubCanvas.overrideSorting = isMenuOpen;
@@ -103,8 +124,6 @@ public sealed class TimerPanel {
     CanvasGroup.SetBlocksRaycasts(isMenuOpen);
     PanelDragger.enabled = isMenuOpen;
     DragHint.SetVisible(isMenuOpen);
-
-    RecalculateLayout();
   }
 
   public void RefreshStyle() {
@@ -127,22 +146,22 @@ public sealed class TimerPanel {
       }
     }
 
-    if (DragHint.IsVisible) {
-      cursorY += RowSpacing;
-      cursorY += DragHint.SetStyle(fontSize, HorizontalPadding, cursorY);
-    }
-
     RectTransform.SetSizeDelta(new(TimerPanelWidth.Value, cursorY + VerticalPadding));
+    DragHint.SetStyle(fontSize, _growDirection);
   }
 
-  static GameObject CreatePanel(Transform parentTransform) {
+  static Vector2 GetPivot(PanelGrowDirection growDirection) {
+    return growDirection == PanelGrowDirection.BottomUp ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 1f);
+  }
+
+  static GameObject CreatePanel(Transform parentTransform, PanelGrowDirection growDirection) {
     GameObject panel = new("TimerPanel", typeof(RectTransform));
     panel.transform.SetParent(parentTransform, worldPositionStays: false);
 
     panel.GetComponent<RectTransform>()
         .SetAnchorMin(new(0.5f, 0.5f))
         .SetAnchorMax(new(0.5f, 0.5f))
-        .SetPivot(new(0.5f, 0.5f))
+        .SetPivot(GetPivot(growDirection))
         .SetPosition(TimerPanelPosition.Value)
         .SetSizeDelta(new(TimerPanelWidth.Value, 64f));
 
