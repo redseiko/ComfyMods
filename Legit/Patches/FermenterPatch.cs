@@ -17,14 +17,12 @@ static class FermenterPatch {
         .Start()
         .MatchStartForward(
             new CodeMatch(
-                OpCodes.Ldfld,
-                AccessTools.Field(typeof(ItemDrop.ItemData), nameof(ItemDrop.ItemData.m_cheated))))
+                OpCodes.Ldfld, AccessTools.Field(typeof(ItemDrop.ItemData), nameof(ItemDrop.ItemData.m_cheated))))
         .ThrowIfInvalid("Could not patch Fermenter.AddItem()! (m-cheated)")
         .Advance(offset: 1)
         .InsertAndAdvance(
             new CodeInstruction(
-                OpCodes.Call,
-                AccessTools.Method(typeof(CheatManager), nameof(CheatManager.SetCheatedDelegate))))
+                OpCodes.Call, AccessTools.Method(typeof(CheatManager), nameof(CheatManager.SetCheatedFlagDelegate))))
         .InstructionEnumeration();
   }
 
@@ -33,6 +31,14 @@ static class FermenterPatch {
   static void RPC_AddItemPrefix(ref bool cheated) {
     if (cheated && IsModEnabled.Value && PreventCheatPropagation.Value) {
       cheated = false;
+    }
+  }
+
+  [HarmonyPrefix]
+  [HarmonyPatch(nameof(Fermenter.DelayedTap))]
+  static void DelayedTapPrefix(Fermenter __instance) {
+    if (__instance.m_delayedTapItemCheated && IsModEnabled.Value && PreventCheatPropagation.Value) {
+      __instance.m_delayedTapItemCheated = false;
     }
   }
 }

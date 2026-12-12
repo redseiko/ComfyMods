@@ -17,15 +17,21 @@ static class CookingStationPatch {
         .Start()
         .MatchStartForward(
             new CodeMatch(
-                OpCodes.Ldfld,
-                AccessTools.Field(typeof(ItemDrop.ItemData), nameof(ItemDrop.ItemData.m_cheated))))
+                OpCodes.Ldfld, AccessTools.Field(typeof(ItemDrop.ItemData), nameof(ItemDrop.ItemData.m_cheated))))
         .ThrowIfInvalid("Could not patch CookingStation.CookItem()! (m-cheated)")
         .Advance(offset: 1)
         .InsertAndAdvance(
             new CodeInstruction(
-                OpCodes.Call,
-                AccessTools.Method(typeof(CheatManager), nameof(CheatManager.SetCheatedDelegate))))
+                OpCodes.Call, AccessTools.Method(typeof(CheatManager), nameof(CheatManager.SetCheatedFlagDelegate))))
         .InstructionEnumeration();
+  }
+
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(CookingStation.GetSlot))]
+  static void GetSlotPostfix(ref bool cheated) {
+    if (cheated && IsModEnabled.Value && PreventCheatPropagation.Value) {
+      cheated = false;
+    }
   }
 
   [HarmonyPrefix]
