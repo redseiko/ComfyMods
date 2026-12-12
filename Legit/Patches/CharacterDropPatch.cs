@@ -9,7 +9,9 @@ static class CharacterDropPatch {
   [HarmonyPrefix]
   [HarmonyPatch(nameof(CharacterDrop.DropItems))]
   static void DropItemsPrefix(ref bool cheated) {
-    if (cheated && IsModEnabled.Value && PreventItemCheatedFlag.Value) {
+    if (cheated
+        && IsModEnabled.Value
+        && (PreventItemCheatedFlag.Value || RemoveExistingItemCheatedFlag.Value)) {
       cheated = false;
     }
   }

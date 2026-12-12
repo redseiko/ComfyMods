@@ -35,4 +35,12 @@ static class FermenterPatch {
       cheated = false;
     }
   }
+
+  [HarmonyPrefix]
+  [HarmonyPatch(nameof(Fermenter.DelayedTap))]
+  static void DelayedTapPrefix(Fermenter __instance) {
+    if (__instance.m_delayedTapItemCheated && IsModEnabled.Value && PreventCheatPropagation.Value) {
+      __instance.m_delayedTapItemCheated = false;
+    }
+  }
 }

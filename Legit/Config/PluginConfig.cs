@@ -8,6 +8,7 @@ public static class PluginConfig {
   public static ConfigFile CurrentConfig { get; private set; }
   public static ConfigEntry<bool> IsModEnabled { get; private set; }
 
+  public static ConfigEntry<bool> RemoveExistingItemCheatedFlag { get; private set; }
   public static ConfigEntry<bool> PreventZDOCheatedFlag { get; private set; }
   public static ConfigEntry<bool> PreventItemCheatedFlag { get; private set; }
   public static ConfigEntry<bool> PreventCheatPropagation { get; private set; }
@@ -21,6 +22,13 @@ public static class PluginConfig {
             "isModEnabled",
             true,
             "Globally enable or disable this mod.");
+
+    RemoveExistingItemCheatedFlag =
+        config.BindInOrder(
+            "Cheats",
+            "removeExistingItemCheatedFlag",
+            true,
+            "Removes the cheated flag from existing items when their ItemData is loaded, saved or stacked.");
 
     PreventZDOCheatedFlag =
         config.BindInOrder(

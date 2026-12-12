@@ -35,4 +35,19 @@ static class SmelterPatch {
       cheated = false;
     }
   }
+
+  [HarmonyPrefix]
+  [HarmonyPatch(nameof(Smelter.Spawn))]
+  static void SpawnPrefix(Smelter __instance) {
+    if (!IsModEnabled.Value
+        || (!PreventCheatPropagation.Value && !RemoveExistingItemCheatedFlag.Value)) {
+      return;
+    }
+
+    ZDO zdo = __instance.m_nview.GetZDO();
+
+    if (zdo.GetBool(ZDOVars.s_cheatedQueued, false)) {
+      zdo.Set(ZDOVars.s_cheatedQueued, false);
+    }
+  }
 }

@@ -6,6 +6,14 @@ using static PluginConfig;
 
 [HarmonyPatch(typeof(CheatUtils))]
 static class CheatUtilsPatch {
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(CheatUtils.IsCheated), [typeof(ZDO)])]
+  static void IsCheatedPostfix(ref bool __result) {
+    if (__result && IsModEnabled.Value && PreventCheatPropagation.Value) {
+      __result = false;
+    }
+  }
+
   [HarmonyPrefix]
   [HarmonyPatch(nameof(CheatUtils.SetCheated), [typeof(ZDO)])]
   static bool SetCheatedPrefix() {

@@ -15,7 +15,7 @@ using static PluginConfig;
 public sealed class Legit : BaseUnityPlugin {
   public const string PluginGuid = "redseiko.valheim.legit";
   public const string PluginName = "Legit";
-  public const string PluginVersion = "1.0.0";
+  public const string PluginVersion = "1.1.0";
 
   static ManualLogSource _logger;
 

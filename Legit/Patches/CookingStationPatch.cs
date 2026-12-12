@@ -28,6 +28,14 @@ static class CookingStationPatch {
         .InstructionEnumeration();
   }
 
+  [HarmonyPostfix]
+  [HarmonyPatch(nameof(CookingStation.GetSlot))]
+  static void GetSlotPostfix(ref bool cheated) {
+    if (cheated && IsModEnabled.Value && PreventCheatPropagation.Value) {
+      cheated = false;
+    }
+  }
+
   [HarmonyPrefix]
   [HarmonyPatch(nameof(CookingStation.SetSlot))]
   static void SetSlotPrefix(ref bool cheated) {
