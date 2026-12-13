@@ -1,5 +1,10 @@
 ## Changelog
 
+### 2.26.0
+
+  * Added `ComfyMods-Legit-1.1.0`.
+  * Updated all dependencies to their latest version.
+
 ### 2.25.0
 
   * Replaced `Azumatt-Official_BepInEx_ConfigurationManager-18.4.1` with `ComfyDeps-BepInExConfigurationManager-19.0.0`.
