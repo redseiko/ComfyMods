@@ -3,10 +3,14 @@ namespace Chatter;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Reflection.Emit;
-using System.Text.RegularExpressions;
+
+using ComfyLib;
 
 using HarmonyLib;
+
+using Splatform;
 
 using UnityEngine;
 
@@ -56,41 +60,93 @@ static class ChatPatch {
     return IsModEnabled.Value ? ChatTextInputUtils.ChatTextInputPrefix : value;
   }
 
-  [HarmonyPrefix]
-  [HarmonyPatch(nameof(Chat.OnNewChatMessage))]
-  static void OnNewChatMessagePrefix(
-      Chat __instance, long senderID, Vector3 pos, Talker.Type type, UserInfo sender, string text, ref float __state) {
-    if (!IsModEnabled.Value) {
-      return;
+  [HarmonyPatch]
+  static class OnNewChatMessageDelegatePatch {
+    static Type _delegateType;
+
+    [HarmonyTargetMethod]
+    static MethodBase DelegateMethod() {
+      _delegateType = AccessTools.Inner(typeof(Chat), "<>c__DisplayClass12_0");
+      return AccessTools.Method(_delegateType, "<OnNewChatMessage>g__OnCheckPermissionAsyncCompleted|0");
     }
 
-    ChatMessage message = new() {
-      MessageType = ChatMessageUtils.GetChatMessageType(type),
-      Timestamp = DateTime.Now,
-      SenderId = senderID,
-      Position = pos,
-      TalkerType = type,
-      Username = sender.Name,
-      Text = Regex.Replace(text, @"(<|>)", " "),
-    };
+    [HarmonyTranspiler]
+    static IEnumerable<CodeInstruction> DelegateTranspiler(
+        IEnumerable<CodeInstruction> instructions, ILGenerator generator) {
+      FieldInfo chatField = AccessTools.Field(_delegateType, "<>4__this");
+      FieldInfo senderIdField = AccessTools.Field(_delegateType, "senderID");
+      FieldInfo posField = AccessTools.Field(_delegateType, "pos");
+      FieldInfo typeField = AccessTools.Field(_delegateType, "type");
+      FieldInfo senderField = AccessTools.Field(_delegateType, "sender");
+      FieldInfo textField = AccessTools.Field(_delegateType, "text");
 
-    ChatMessageUtils.IsChatMessageQueued = true;
-    ChatMessageUtils.IsChatMessageFiltered = !ChatMessageUtils.AddChatMessage(message);
-
-    __state = __instance.m_hideTimer;
-  }
-
-  [HarmonyPostfix]
-  [HarmonyPatch(nameof(Chat.OnNewChatMessage))]
-  static void OnNewChatMessagePostfix(Chat __instance, float __state) {
-    if (!IsModEnabled.Value) {
-      return;
+      return new CodeMatcher(instructions, generator)
+          .Start()
+          .MatchStartForward(
+              new CodeMatch(
+                  OpCodes.Call,
+                  AccessTools.Method(
+                      typeof(Terminal),
+                      nameof(Terminal.AddString),
+                      [typeof(PlatformUserID), typeof(string), typeof(Talker.Type), typeof(bool)])))
+          .ThrowIfInvalid("Could not patch Chat.OnNewChatMessage() delegate! (terminal-add-string)")
+          .CreateLabelOffset(offset: 1, out Label skipAddStringLabel)
+          .Start()
+          .MatchStartForward(
+              new CodeMatch(OpCodes.Ldarg_0),
+              new CodeMatch(OpCodes.Ldfld, typeField),
+              new CodeMatch(OpCodes.Ldc_I4_3),
+              new CodeMatch(OpCodes.Beq))
+          .ThrowIfInvalid("Could not patch Chat.OnNewChatMessage() delegate! (check-ping-start)")
+          .ExtractLabels(out List<Label> checkPingLabels)
+          .Insert(
+              new CodeInstruction(OpCodes.Ldarg_0),
+              new CodeInstruction(OpCodes.Ldfld, chatField),
+              new CodeInstruction(OpCodes.Ldarg_0),
+              new CodeInstruction(OpCodes.Ldfld, senderIdField),
+              new CodeInstruction(OpCodes.Ldarg_0),
+              new CodeInstruction(OpCodes.Ldfld, posField),
+              new CodeInstruction(OpCodes.Ldarg_0),
+              new CodeInstruction(OpCodes.Ldfld, typeField),
+              new CodeInstruction(OpCodes.Ldarg_0),
+              new CodeInstruction(OpCodes.Ldfld, senderField),
+              new CodeInstruction(OpCodes.Ldarg_0),
+              new CodeInstruction(OpCodes.Ldfld, textField),
+              new CodeInstruction(
+                  OpCodes.Call,
+                  AccessTools.Method(typeof(OnNewChatMessageDelegatePatch), nameof(AddChatMessageDelegate))),
+              new CodeInstruction(OpCodes.Brfalse, skipAddStringLabel))
+          .AddLabels(checkPingLabels)
+          .InstructionEnumeration();
     }
 
-    ChatMessageUtils.IsChatMessageQueued = false;
+    static bool AddChatMessageDelegate(
+        Chat chat, long senderId, Vector3 position, Talker.Type type, UserInfo sender, string text) {
+      if (IsModEnabled.Value) {
+        ChatMessage message = new() {
+          MessageType = ChatMessageUtils.GetChatMessageType(type),
+          Timestamp = DateTime.Now,
+          SenderId = senderId,
+          Position = position,
+          TalkerType = type,
+          Username = sender.Name,
+          Text = text,
+        };
 
-    if (ChatMessageUtils.IsChatMessageFiltered) {
-      __instance.m_hideTimer = __state;
+        if (ChatMessageUtils.AddChatMessage(message) && type != Talker.Type.Ping) {
+          chat.m_hideTimer = 0f;
+        }
+
+        if (type != Talker.Type.Ping) {
+          ChatMessageUtils.IsChatMessageQueued = true;
+          chat.AddString(sender.UserId, text, type, false);
+          ChatMessageUtils.IsChatMessageQueued = false;
+        }
+
+        return false;
+      }
+
+      return true;
     }
   }
 

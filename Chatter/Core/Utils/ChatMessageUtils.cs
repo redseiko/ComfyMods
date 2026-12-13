@@ -15,7 +15,6 @@ using static UnityEngine.ColorUtility;
 public static class ChatMessageUtils {
   public static readonly CircularQueue<ChatMessage> MessageHistory = new(capacity: 50, static _ => { });
 
-  public static bool IsChatMessageFiltered { get; set; }
   public static bool IsChatMessageQueued { get; set; }
 
   public static bool AddChatMessage(ChatMessage message) {

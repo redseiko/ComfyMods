@@ -12,7 +12,7 @@ using static PluginConfig;
 public sealed class Chatter : BaseUnityPlugin {
   public const string PluginGuid = "redseiko.valheim.chatter";
   public const string PluginName = "Chatter";
-  public const string PluginVersion = "2.13.0";
+  public const string PluginVersion = "2.14.0";
 
   public static Harmony HarmonyInstance { get; private set; }
 

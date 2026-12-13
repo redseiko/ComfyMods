@@ -1,5 +1,10 @@
 ## Changelog
 
+### 2.14.0
+
+  * Updated for the `v1.0.32` patch.
+  * Fixed a bug where chat messages could display twice under certain conditions.
+
 ### 2.13.0
 
   * Fixed for the `v1.0.12` patch.
