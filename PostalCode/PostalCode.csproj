@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>12</LangVersion>
@@ -50,11 +50,17 @@
     <Reference Include="gui_framework_publicized" Private="false">
       <HintPath>$(GamePath)\valheim_server_Data\Managed\publicized_assemblies\gui_framework_publicized.dll</HintPath>
     </Reference>
+    <Reference Include="mscorlib" Private="false">
+      <HintPath>$(GamePath)\valheim_server_Data\Managed\mscorlib.dll</HintPath>
+    </Reference>
     <Reference Include="SoftReferenceableAssets_publicized" Private="false">
       <HintPath>$(GamePath)\valheim_server_Data\Managed\publicized_assemblies\SoftReferenceableAssets_publicized.dll</HintPath>
     </Reference>
     <Reference Include="Splatform_publicized" Private="false">
       <HintPath>$(GamePath)\valheim_server_Data\Managed\publicized_assemblies\Splatform_publicized.dll</HintPath>
+    </Reference>
+    <Reference Include="System" Private="false">
+      <HintPath>$(GamePath)\valheim_server_Data\Managed\System.dll</HintPath>
     </Reference>
     <Reference Include="Unity.InputSystem" Private="false">
       <HintPath>$(GamePath)\valheim_server_Data\Managed\Unity.InputSystem.dll</HintPath>

@@ -20,7 +20,13 @@ Deregister an existing LocationInstance.
 
 ### list-location
 
-List all LocationInstances for specified prefab.
+List all LocationInstances for specified prefab *or* fetch the LocationInstance at the specified position or sector.
 
     list-location --prefab=<string>
     list-location --p=<string>
+
+    list-location --position=<x,y,z>
+    list-location --pos=<x,y,z>
+
+    list-location --sector=<x,y>
+    list-location --s=<x,y>

@@ -1,5 +1,11 @@
 ## Changelog
 
+### 1.3.0
+
+  * Fixed for the `v1.0.32` patch.
+  * Added `--position` and `--sector` lookup options to `list-location`.
+  * Code clean-up and refactoring.
+
 ### 1.2.0
 
   * Fixed for the `v1.0.12` patch.

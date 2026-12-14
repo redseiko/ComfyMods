@@ -18,8 +18,13 @@ public static class DeregisterLocationCommand {
   }
 
   public static bool Run(ComfyArgs args) {
+    if (!ZoneSystem.s_instance) {
+      PostalCode.LogError("Missing ZoneSystem instance.");
+      return false;
+    }
+
     if (!args.TryGetValue("position", "pos", out Vector3 position)) {
-      PostalCode.LogError($"Missing or invalid value for --position arg.");
+      PostalCode.LogError("Missing or invalid value for --position arg.");
       return false;
     }
 
@@ -28,12 +33,12 @@ public static class DeregisterLocationCommand {
 
     if (zoneSystem.m_locationInstances.TryGetValue(sector, out ZoneSystem.LocationInstance instance)) {
       PostalCode.LogInfo(
-          $"Deregistered existing location {instance.m_location.m_prefabName} at "
-              + $"sector: {sector:F0}, position: {position:F0}, generated: {instance.m_placed}.");
+          $"Deregistered existing location {instance.m_location?.m_prefabName} at "
+              + $"sector: {sector}, position: {instance.m_position:F0}, generated: {instance.m_placed}.");
 
       zoneSystem.m_locationInstances.Remove(sector);
     } else {
-      PostalCode.LogInfo($"No location was found at sector {sector:F0}, position: {position:F0}.");
+      PostalCode.LogInfo($"No location was found at sector: {sector}, position: {position:F0}.");
     }
 
     return true;

@@ -18,8 +18,13 @@ public static class RegisterLocationCommand {
   }
 
   public static bool Run(ComfyArgs args) {
-    if (!args.TryGetValue("prefab", "p", out string prefabName)) {
-      PostalCode.LogError($"Missing or invalid value for --prefab arg.");
+    if (!ZoneSystem.s_instance) {
+      PostalCode.LogError("Missing ZoneSystem instance.");
+      return false;
+    }
+
+    if (!args.TryGetValue("prefab", "p", out string prefabName) || string.IsNullOrEmpty(prefabName)) {
+      PostalCode.LogError("Missing or invalid value for --prefab arg.");
       return false;
     }
 
@@ -32,12 +37,12 @@ public static class RegisterLocationCommand {
     }
 
     if (!args.TryGetValue("position", "pos", out Vector3 position)) {
-      PostalCode.LogError($"Missing or invalid value for --position arg.");
+      PostalCode.LogError("Missing or invalid value for --position arg.");
       return false;
     }
 
     if (!args.TryGetValue("generated", "g", out bool generated)) {
-      PostalCode.LogError($"Missing or invalid value for --generated arg.");
+      PostalCode.LogError("Missing or invalid value for --generated arg.");
       return false;
     }
 
@@ -45,8 +50,8 @@ public static class RegisterLocationCommand {
 
     if (zoneSystem.m_locationInstances.TryGetValue(sector, out ZoneSystem.LocationInstance instance)) {
       PostalCode.LogInfo(
-          $"Replacing existing location {instance.m_location.m_prefabName} at "
-              + $"sector: {sector:F0}, position: {position:F0}, generated: {instance.m_placed}.");
+          $"Replacing existing location {instance.m_location?.m_prefabName} at "
+              + $"sector: {sector}, position: {instance.m_position:F0}, generated: {instance.m_placed}.");
     }
 
     zoneSystem.m_locationInstances[sector] =
@@ -57,7 +62,7 @@ public static class RegisterLocationCommand {
         };
 
     PostalCode.LogInfo(
-        $"Registered location {prefabName} at sector: {sector}, position: {position}, generated: {generated}.");
+        $"Registered location {prefabName} at sector: {sector}, position: {position:F0}, generated: {generated}.");
 
     return true;
   }

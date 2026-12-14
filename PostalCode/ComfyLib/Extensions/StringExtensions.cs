@@ -23,6 +23,10 @@ public static class StringExtensions {
         value = (T) (object) text;
       } else if (valueType == typeof(Vector2) && text.TryParseVector2(out Vector2 valueVector2)) {
         value = (T) (object) valueVector2;
+      } else if (valueType == typeof(Vector2i) && text.TryParseVector2i(out Vector2i valueVector2i)) {
+        value = (T) (object) valueVector2i;
+      } else if (valueType == typeof(Vector2s) && text.TryParseVector2s(out Vector2s valueVector2s)) {
+        value = (T) (object) valueVector2s;
       } else if (valueType == typeof(Vector3) && text.TryParseVector3(out Vector3 valueVector3)) {
         value = (T) (object) valueVector3;
       } else if (valueType == typeof(Quaternion) && text.TryParseQuaternion(out Quaternion valueQuaternion)) {
@@ -62,13 +66,27 @@ public static class StringExtensions {
     string[] parts = text.Split(CommaSeparator, 2, StringSplitOptions.RemoveEmptyEntries);
 
     if (parts.Length == 2
-        && int.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out int x)
-        && int.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out int y)) {
+        && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int x)
+        && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int y)) {
       vector = new(x, y);
       return true;
     }
 
     vector = default;
+    return false;
+  }
+
+  public static bool TryParseVector2s(this string text, out Vector2s value) {
+    string[] parts = text.Split(CommaSeparator, 2, StringSplitOptions.RemoveEmptyEntries);
+
+    if (parts.Length == 2
+        && short.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out short x)
+        && short.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out short y)) {
+      value = new(x, y);
+      return true;
+    }
+
+    value = default;
     return false;
   }
 
