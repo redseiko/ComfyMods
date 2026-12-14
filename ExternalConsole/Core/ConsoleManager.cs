@@ -1,6 +1,8 @@
-﻿namespace ExternalConsole;
+namespace ExternalConsole;
 
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 
@@ -8,62 +10,96 @@ using UnityEngine;
 
 using static PluginConfig;
 
-public static class ConsoleManager {
-  public static void SetupExternalInput(Console console) {
-    string filename = ExternalInputFilename.Value;
+using Console = global::Console;
 
-    if (string.IsNullOrEmpty(filename)) {
+public static class ConsoleManager {
+  static string _commandLogFilePath = string.Empty;
+
+  public static void SetupExternalInput(Console console) {
+    string saveDataPath = Utils.GetSaveDataPath(FileHelpers.FileSource.Local);
+
+    if (!TryResolveSaveDataFilePath(saveDataPath, ExternalInputFilename.Value, out string inputFilePath)) {
+      ExternalConsole.LogError($"Empty or invalid externalInputFilename '{ExternalInputFilename.Value}'.");
       return;
     }
 
-    console.StartCoroutine(
-        ProcessCommandFromFile(Path.Combine(Utils.GetSaveDataPath(FileHelpers.FileSource.Local), filename)));
+    ConfigureLogPaths(saveDataPath);
+    console.StartCoroutine(ProcessCommandsFromFileCoroutine(console, inputFilePath));
   }
 
-  public static IEnumerator ProcessCommandFromFile(string filename) {
-    ExternalConsole.LogInfo($"Processing commands from file: {filename}");
+  public static void ConfigureLogPaths(string saveDataPath) {
+    TryResolveSaveDataFilePath(saveDataPath, CommandLogFilename.Value, out _commandLogFilePath);
+    TryResolveSaveDataFilePath(saveDataPath, ExternalOutputFilename.Value, out string outputFilePath);
+    CommandOutputLogger.Initialize(outputFilePath);
+  }
 
-    Console console = Console.m_instance;
-    WaitForSeconds waitInterval = new(seconds: 3f);
-    SyncedList commandList = new(new(FileHelpers.FileSource.Local, filename), $"ExternalConsole: {filename}");
+  public static bool TryResolveSaveDataFilePath(string saveDataPath, string configuredFilename, out string fullPath) {
+    string safeFilename = Path.GetFileName(configuredFilename.Trim());
+
+    if (safeFilename == string.Empty || safeFilename == "." || safeFilename == "..") {
+      fullPath = string.Empty;
+      return false;
+    }
+
+    fullPath = Path.Combine(saveDataPath, safeFilename);
+    return true;
+  }
+
+  static IEnumerator ProcessCommandsFromFileCoroutine(Console console, string inputFilePath) {
+    ExternalConsole.LogInfo($"Processing commands from file: {inputFilePath}");
+
+    WaitForSeconds waitInterval = new(seconds: ExternalInputPollInterval.Value);
+    CommandInputFile inputFile = new(inputFilePath, $"ExternalConsole: {Path.GetFileName(inputFilePath)}");
 
     while (console) {
-      ProcessCommandList(console, commandList);
+      if (inputFile.TryDequeueCommands(out IReadOnlyList<string> commands)) {
+        ProcessCommands(console, commands);
+      }
+
       yield return waitInterval;
     }
   }
 
-  static void ProcessCommandList(Console console, SyncedList commandList) {
-    commandList.Load();
-
-    if (commandList.m_list.Count <= 0) {
+  public static void ProcessCommands(Console console, IReadOnlyList<string> commands) {
+    if (commands.Count <= 0) {
       return;
     }
 
-    using StreamWriter commandLog = GetCommandLog(CommandLogFilename.Value);
-
-    foreach (string line in commandList.m_list) {
-      try {
-        ExternalConsole.LogInfo($"Processing command line: {line}");
-        console.TryRunCommand(line, silentFail: false, skipAllowedCheck: true);
-      } catch (System.Exception exception) {
-        ExternalConsole.LogError($"Failed processing command line due to exception: {exception}");
+    using (StreamWriter commandLogWriter = OpenAppendLogWriter(_commandLogFilePath))
+    using (CommandOutputLogger.StartLogging()) {
+      foreach (string line in commands) {
+        ExecuteCommandLine(console, line, commandLogWriter);
       }
-
-      commandLog.WriteLine(
-          $"[{System.DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)}] {line}");
     }
-
-    commandList.m_list.Clear();
-    commandList.Save();
   }
 
-  static StreamWriter GetCommandLog(string filename) {
-    return new StreamWriter(
-        Path.Combine(Utils.GetSaveDataPath(FileHelpers.FileSource.Local), filename),
-        append: true,
-        encoding: System.Text.Encoding.UTF8) {
-      AutoFlush = true
-    };
+  static void ExecuteCommandLine(Console console, string line, StreamWriter commandLogWriter) {
+    string timestamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+
+    try {
+      ExternalConsole.LogInfo($"Processing command line: {line}");
+      console.TryRunCommand(line, silentFail: false, skipAllowedCheck: true);
+    } catch (Exception exception) {
+      ExternalConsole.LogError($"Failed processing command line due to exception: {exception}");
+    }
+
+    commandLogWriter?.WriteLine($"[{timestamp}] {line}");
+  }
+
+  public static StreamWriter OpenAppendLogWriter(string filePath) {
+    if (string.IsNullOrEmpty(filePath)) {
+      return null;
+    }
+
+    try {
+      FileStream stream = new(filePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+
+      return new StreamWriter(stream) {
+        AutoFlush = true,
+      };
+    } catch (Exception exception) {
+      ExternalConsole.LogError($"Failed opening log file '{filePath}': {exception}");
+      return null;
+    }
   }
 }

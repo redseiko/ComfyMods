@@ -1,5 +1,13 @@
 ## Changelog
 
+### 1.5.0
+
+  * Updated for the `v1.0.32` patch.
+  * Migrated to SDK-style project.
+  * Replaced `SyncedList` for command-input with new `CommandInputFile`.
+  * Added new command-output logging using `CommandOutputLogger`.
+  * Added new config-options for `[ExternalInput]` and new `[ExternalOutput]`.
+
 ### 1.4.0
 
   * Updated for the `v0.221.4` patch.

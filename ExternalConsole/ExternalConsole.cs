@@ -1,4 +1,4 @@
-﻿namespace ExternalConsole;
+namespace ExternalConsole;
 
 using System;
 using System.Globalization;
@@ -15,7 +15,7 @@ using static PluginConfig;
 public sealed class ExternalConsole : BaseUnityPlugin {
   public const string PluginGuid = "redseiko.valheim.externalconsole";
   public const string PluginName = "ExternalConsole";
-  public const string PluginVersion = "1.4.0";
+  public const string PluginVersion = "1.5.0";
 
   static ManualLogSource _logger;
 
@@ -23,11 +23,17 @@ public sealed class ExternalConsole : BaseUnityPlugin {
     _logger = Logger;
     BindConfig(Config);
 
-    Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), harmonyInstanceId: PluginGuid);
+    if (IsModEnabled.Value) {
+      Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), harmonyInstanceId: PluginGuid);
+    }
   }
 
   public static void LogInfo(object obj) {
     _logger.LogInfo($"[{DateTime.Now.ToString(DateTimeFormatInfo.InvariantInfo)}] {obj}");
+  }
+
+  public static void LogWarning(object obj) {
+    _logger.LogWarning($"[{DateTime.Now.ToString(DateTimeFormatInfo.InvariantInfo)}] {obj}");
   }
 
   public static void LogError(object obj) {
