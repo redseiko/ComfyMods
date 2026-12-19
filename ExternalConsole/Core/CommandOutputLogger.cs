@@ -1,7 +1,9 @@
 namespace ExternalConsole;
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 
 using BepInEx.Logging;
@@ -9,7 +11,7 @@ using BepInEx.Logging;
 using static PluginConfig;
 
 public static class CommandOutputLogger {
-  public const string TerminalLogSourceName = "Terminal";
+  static readonly StringBuilder _outputBuffer = new();
 
   static CommandLogListener _logListener;
   static ManualLogSource _terminalLogSource;
@@ -25,32 +27,60 @@ public static class CommandOutputLogger {
       Logger.Listeners.Add(_logListener);
     }
 
-    _terminalLogSource ??= Logger.CreateLogSource(TerminalLogSourceName);
+    _terminalLogSource ??= Logger.CreateLogSource("Terminal");
   }
 
-  public static LoggingScope StartLogging() {
-    StreamWriter outputWriter = ConsoleManager.OpenAppendLogWriter(_outputFilePath);
-
-    if (outputWriter != null) {
-      _logListener.StartListening(ExternalOutputLogLevel.Value);
-    }
-
-    IsExecutingCommand = true;
-    return new LoggingScope(outputWriter);
+  public static void ClearOutputBuffer() {
+    _outputBuffer.Clear();
   }
 
-  static void StopLogging(StreamWriter outputWriter) {
-    IsExecutingCommand = false;
-    _logListener.StopListening();
-
-    if (outputWriter == null) {
+  public static void RecordCommentLine(string commentLine) {
+    if (!CopyCommentsToOutput.Value || string.IsNullOrEmpty(_outputFilePath)) {
       return;
     }
 
-    using (outputWriter) {
-      foreach (string logLine in _logListener.LogLines) {
-        outputWriter.WriteLine(logLine);
-      }
+    _outputBuffer.AppendLine(commentLine);
+  }
+
+  public static void StartCapturing() {
+    if (!string.IsNullOrEmpty(_outputFilePath)) {
+      _logListener?.StartListening(ExternalOutputLogLevel.Value);
+    }
+
+    IsExecutingCommand = true;
+  }
+
+  public static void StopCapturing() {
+    IsExecutingCommand = false;
+
+    if (_logListener == null) {
+      return;
+    }
+
+    _logListener.StopListening();
+    IReadOnlyList<string> logLines = _logListener.LogLines;
+
+    for (int i = 0; i < logLines.Count; i++) {
+      _outputBuffer.AppendLine(logLines[i]);
+    }
+
+    _logListener.Clear();
+  }
+
+  public static void FlushOutputBuffer() {
+    if (_outputBuffer.Length <= 0 || string.IsNullOrEmpty(_outputFilePath)) {
+      _outputBuffer.Clear();
+      return;
+    }
+
+    byte[] payload = Encoding.UTF8.GetBytes(_outputBuffer.ToString());
+    _outputBuffer.Clear();
+
+    try {
+      using FileStream stream = new(_outputFilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+      stream.Write(payload, 0, payload.Length);
+    } catch (Exception exception) {
+      ExternalConsole.LogError($"Failed writing external output file '{_outputFilePath}': {exception}");
     }
   }
 
@@ -64,7 +94,7 @@ public static class CommandOutputLogger {
     if (EchoTerminalOutputToLog.Value) {
       _terminalLogSource.LogInfo(processedText);
     } else {
-      _logListener.LogEvent(_terminalLogSource, new LogEventArgs(processedText, LogLevel.Info, _terminalLogSource));
+      _logListener?.LogEvent(_terminalLogSource, new LogEventArgs(processedText, LogLevel.Info, _terminalLogSource));
     }
   }
 
@@ -73,23 +103,11 @@ public static class CommandOutputLogger {
           @"</?(?:color(?:=[^>\r\n]+)?|size(?:=[^>\r\n]+)?|b|i)>",
           RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-  public static string RemoveRichTextTags(string text) {
+  static string RemoveRichTextTags(string text) {
     if (string.IsNullOrEmpty(text) || text.IndexOf('<') < 0) {
       return text;
     }
 
     return _richTextTagRegex.Replace(text, string.Empty);
-  }
-
-  public readonly struct LoggingScope : IDisposable {
-    readonly StreamWriter _outputWriter;
-
-    public LoggingScope(StreamWriter outputWriter) {
-      _outputWriter = outputWriter;
-    }
-
-    public void Dispose() {
-      StopLogging(_outputWriter);
-    }
   }
 }

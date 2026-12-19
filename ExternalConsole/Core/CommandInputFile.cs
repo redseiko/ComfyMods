@@ -7,15 +7,10 @@ using System.Text;
 
 public sealed class CommandInputFile {
   readonly FileInfo _fileInfo;
-  readonly byte[] _headerBytes;
-  readonly List<string> _commands = [];
+  readonly List<string> _lines = [];
 
-  DateTime _lastWriteTimeUtc = DateTime.MinValue;
-  long _lastFileLength = -1L;
-
-  public CommandInputFile(string filePath, string headerComment) {
+  public CommandInputFile(string filePath) {
     _fileInfo = new FileInfo(filePath);
-    _headerBytes = Encoding.UTF8.GetBytes($"// {headerComment}{Environment.NewLine}");
 
     Initialize();
   }
@@ -25,90 +20,66 @@ public sealed class CommandInputFile {
 
     if (!_fileInfo.Exists) {
       CreateDefaultFile();
-      UpdateFileState();
     }
   }
 
-  public bool TryDequeueCommands(out IReadOnlyList<string> commands) {
-    _commands.Clear();
-    commands = _commands;
+  public bool TryDequeueLines(out IReadOnlyList<string> lines) {
+    _lines.Clear();
+    lines = _lines;
 
     try {
       _fileInfo.Refresh();
 
       if (!_fileInfo.Exists) {
         CreateDefaultFile();
-        UpdateFileState();
         return false;
       }
 
-      if (!HasFileChanged()) {
+      if (_fileInfo.Length <= 0L) {
         return false;
       }
 
       ReadAndResetFile();
-      UpdateFileState();
     } catch (Exception exception) {
       ExternalConsole.LogError($"Failed reading external input file '{_fileInfo.FullName}': {exception}");
     }
 
-    return _commands.Count > 0;
-  }
-
-  bool HasFileChanged() {
-    return _fileInfo.LastWriteTimeUtc != _lastWriteTimeUtc || _fileInfo.Length != _lastFileLength;
-  }
-
-  void UpdateFileState() {
-    _fileInfo.Refresh();
-    _lastWriteTimeUtc = _fileInfo.LastWriteTimeUtc;
-    _lastFileLength = _fileInfo.Length;
+    return _lines.Count > 0;
   }
 
   void CreateDefaultFile() {
     _fileInfo.Directory?.Create();
-    File.WriteAllBytes(_fileInfo.FullName, _headerBytes);
+    File.WriteAllBytes(_fileInfo.FullName, []);
   }
 
   void ReadAndResetFile() {
-    using (FileStream stream = new(_fileInfo.FullName, FileMode.Open, FileAccess.ReadWrite, FileShare.Read)) {
-      ReadCommands(stream);
+    using FileStream stream = new(_fileInfo.FullName, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+    ReadLines(stream);
+    ResetFile(stream);
+  }
 
-      if (_commands.Count > 0) {
-        ResetFile(stream);
+  void ReadLines(FileStream stream) {
+    using StreamReader reader = new(stream, Encoding.UTF8, true, 1024, true);
+    string line;
+
+    while ((line = reader.ReadLine()) != null) {
+      if (TryParseLine(line, out string parsedLine)) {
+        _lines.Add(parsedLine);
       }
     }
   }
 
-  void ReadCommands(FileStream stream) {
-    using (
-        StreamReader reader =
-            new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024, leaveOpen: true)) {
-      string line;
-
-      while ((line = reader.ReadLine()) != null) {
-        if (TryParseCommand(line, out string command)) {
-          _commands.Add(command);
-        }
-      }
-    }
-  }
-
-  static bool TryParseCommand(string line, out string command) {
-    ReadOnlySpan<char> trimmed = line.AsSpan().Trim();
-
-    if (trimmed.IsEmpty || trimmed.StartsWith("//".AsSpan())) {
-      command = string.Empty;
+  static bool TryParseLine(string line, out string parsedLine) {
+    if (string.IsNullOrWhiteSpace(line)) {
+      parsedLine = string.Empty;
       return false;
     }
 
-    command = trimmed.ToString();
+    parsedLine = line.Trim();
     return true;
   }
 
-  void ResetFile(FileStream stream) {
-    stream.Seek(0L, SeekOrigin.Begin);
-    stream.Write(_headerBytes, 0, _headerBytes.Length);
-    stream.SetLength(_headerBytes.Length);
+  static void ResetFile(FileStream stream) {
+    stream.SetLength(0L);
   }
 }

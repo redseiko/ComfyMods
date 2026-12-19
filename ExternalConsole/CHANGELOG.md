@@ -1,5 +1,12 @@
 ## Changelog
 
+### 1.6.0
+
+  * Removed header-comment line when resetting `external-input`.
+  * Added copying of `//` comment lines from `external-input` to `external-output`.
+  * Excluded `Processing command line:` from writing to `external-output`.
+  * Added new config-option `[ExternalOutput] copyCommentsToOutput`.
+
 ### 1.5.0
 
   * Updated for the `v1.0.32` patch.

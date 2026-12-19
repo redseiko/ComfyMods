@@ -14,6 +14,7 @@ public static class PluginConfig {
 
   public static ConfigEntry<string> ExternalOutputFilename { get; private set; }
   public static ConfigEntry<LogLevel> ExternalOutputLogLevel { get; private set; }
+  public static ConfigEntry<bool> CopyCommentsToOutput { get; private set; }
   public static ConfigEntry<bool> EchoTerminalOutputToLog { get; private set; }
   public static ConfigEntry<bool> StripRichTextTags { get; private set; }
 
@@ -60,6 +61,13 @@ public static class PluginConfig {
             "externalOutputLogLevel",
             LogLevel.All,
             "BepInEx LogLevels to log to external-output.");
+
+    CopyCommentsToOutput =
+        config.BindInOrder(
+            "ExternalOutput",
+            "copyCommentsToOutput",
+            true,
+            "Copies '//' comment lines from external-input to external-output.");
 
     EchoTerminalOutputToLog =
         config.BindInOrder(

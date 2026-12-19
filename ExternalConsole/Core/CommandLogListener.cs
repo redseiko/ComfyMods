@@ -25,6 +25,10 @@ public sealed class CommandLogListener : ILogListener {
     _isListening = false;
   }
 
+  public void Clear() {
+    _logLines.Clear();
+  }
+
   public void LogEvent(object sender, LogEventArgs eventArgs) {
     if (!IsListeningFor(eventArgs.Level)) {
       return;

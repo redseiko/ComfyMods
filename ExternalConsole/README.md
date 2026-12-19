@@ -30,6 +30,9 @@
   * `externalOutputLogLevel`
     * BepInEx `LogLevels` to log to external-output.
     * Default: `All`
+  * `copyCommentsToOutput`
+    * Copies `//` comment lines from external-input to external-output.
+    * Default: `true`
   * `echoTerminalOutputToLog`
     * Echoes `Terminal.AddString` output to standard BepInEx logging during external commands.
     * Default: `true`
