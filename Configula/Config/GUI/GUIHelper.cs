@@ -17,7 +17,10 @@ public static class GUIHelper {
   }
 
   public static Texture2D CreateColorTexture(int width, int height, Color color) {
-    Texture2D texture = new(width, height, TextureFormat.RGBA32, mipChain: false);
+    Texture2D texture =
+        new(width, height, TextureFormat.RGBA32, mipChain: false) {
+          hideFlags = HideFlags.HideAndDontSave,
+        };
 
     for (int x = 0; x < width; x++) {
       for (int y = 0; y < height; y++) {

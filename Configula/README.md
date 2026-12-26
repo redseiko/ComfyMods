@@ -12,11 +12,11 @@
 
 ## Dependencies
 
-  * [ConfigurationManager](https://valheim.thunderstore.io/package/Azumatt/Official_BepInEx_ConfigurationManager/)
+  * [ConfigurationManager](https://thunderstore.io/c/valheim/p/ComfyDeps/BepInExConfigurationManager/)
 
 ## Notes
 
   * See source at: [GitHub/ComfyMods](https://github.com/redseiko/ComfyMods/tree/main/Configula).
   * Compiling from source requires a *publicized* `ConfigurationManager.dll`.
   * Looking for a chill Valheim server? [Comfy Valheim Discord](https://discord.gg/ameHJz5PFk)
-  * Configula icon created by [@jenniely](https://twitter.com/jenniely) (jenniely.com)
+  * Configula icon created by [@jenniely](https://twitter.com/jenniely) ([jenniely.com](http://jenniely.com))

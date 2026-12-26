@@ -3,6 +3,8 @@
 using UnityEngine;
 
 public sealed class HexColorInputField {
+  static readonly GUILayoutOption[] _textFieldOptions = [GUILayout.Width(90f), GUILayout.ExpandWidth(false)];
+
   public Color CurrentValue { get; private set; }
   public string CurrentText { get; private set; }
 
@@ -17,7 +19,7 @@ public sealed class HexColorInputField {
 
   public void DrawField() {
     GUIHelper.BeginColor(_textColor);
-    string textValue = GUILayout.TextField(CurrentText, GUILayout.Width(90f), GUILayout.ExpandWidth(false));
+    string textValue = GUILayout.TextField(CurrentText, _textFieldOptions);
     GUIHelper.EndColor();
 
     if (textValue == CurrentText) {
@@ -28,6 +30,7 @@ public sealed class HexColorInputField {
 
     if (ColorUtility.TryParseHtmlString(textValue, out Color color)) {
       CurrentValue = color;
+      _textColor = GUI.color;
     } else {
       _textColor = Color.red;
     }

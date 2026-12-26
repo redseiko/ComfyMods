@@ -1,4 +1,4 @@
-﻿namespace Configula;
+namespace Configula;
 
 using System.Collections.Generic;
 
@@ -7,6 +7,9 @@ using ConfigurationManager;
 using UnityEngine;
 
 public sealed class ColorSettingField {
+  static readonly GUILayoutOption[] _colorLabelOptions = [GUILayout.ExpandWidth(true)];
+  static readonly GUILayoutOption[] _sliderButtonOptions = [GUILayout.MinWidth(45f), GUILayout.ExpandWidth(false)];
+
   public readonly ColorFloatInputField RedInput = new("R");
   public readonly ColorFloatInputField GreenInput = new("G");
   public readonly ColorFloatInputField BlueInput = new("B");
@@ -17,13 +20,22 @@ public sealed class ColorSettingField {
   bool _showSliders = false;
 
   public void SetValue(Color value) {
+    SetRGBAInputs(value);
+    SetHexInput(value);
+  }
+
+  void SetHexInput(Color value) {
+    _value = value;
+    HexInput.SetValue(value);
+  }
+
+  void SetRGBAInputs(Color value) {
     _value = value;
 
     RedInput.SetValue(value.r);
     GreenInput.SetValue(value.g);
     BlueInput.SetValue(value.b);
     AlphaInput.SetValue(value.a);
-    HexInput.SetValue(value);
   }
 
   public Color GetValue() {
@@ -38,16 +50,16 @@ public sealed class ColorSettingField {
 
     GUILayout.Space(3f);
     GUIHelper.BeginColor(_value);
-    GUILayout.Label(string.Empty, GUILayout.ExpandWidth(true));
+    GUILayout.Label(string.Empty, _colorLabelOptions);
 
     if (Event.current.type == EventType.Repaint) {
-      GUI.DrawTexture(GUILayoutUtility.GetLastRect(), _colorTexture);
+      GUI.DrawTexture(GUILayoutUtility.GetLastRect(), GUIResources.WhiteTexture);
     }
 
     GUIHelper.EndColor();
     GUILayout.Space(3f);
 
-    if (GUILayout.Button(_showSliders ? "\u2207" : "\u2261", GUILayout.MinWidth(45f), GUILayout.ExpandWidth(false))) {
+    if (GUILayout.Button(_showSliders ? "\u2207" : "\u2261", _sliderButtonOptions)) {
       _showSliders = !_showSliders;
     }
 
@@ -71,8 +83,11 @@ public sealed class ColorSettingField {
     GUILayout.EndVertical();
   }
 
-  static readonly Dictionary<SettingEntryBase, ColorSettingField> _colorSettingFieldCache = new();
-  static readonly Texture2D _colorTexture = GUIHelper.CreateColorTexture(10, 10, Color.white);
+  static readonly Dictionary<SettingEntryBase, ColorSettingField> _colorSettingFieldCache = [];
+
+  public static void ClearCache() {
+    _colorSettingFieldCache.Clear();
+  }
 
   public static void DrawColor(SettingEntryBase configEntry) {
     Color configValue = (Color) configEntry.Get();
@@ -82,20 +97,25 @@ public sealed class ColorSettingField {
       colorField.SetValue(configValue);
 
       _colorSettingFieldCache[configEntry] = colorField;
-    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || colorField.GetValue() != configValue) {
+    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || !colorField._value.Equals(configValue)) {
       colorField.SetValue(configValue);
     }
 
     colorField.DrawField();
-    Color value = colorField.GetValue();
 
-    if (value == configValue) {
-      value = colorField.HexInput.CurrentValue;
+    Color rgbaValue = colorField.GetValue();
+
+    if (!rgbaValue.Equals(colorField._value)) {
+      configEntry.Set(rgbaValue);
+      colorField.SetHexInput(rgbaValue);
+      return;
     }
 
-    if (value != configValue) {
-      configEntry.Set(value);
-      colorField.SetValue(value);
+    Color hexValue = colorField.HexInput.CurrentValue;
+
+    if (!hexValue.Equals(colorField._value)) {
+      configEntry.Set(hexValue);
+      colorField.SetRGBAInputs(hexValue);
     }
   }
 }

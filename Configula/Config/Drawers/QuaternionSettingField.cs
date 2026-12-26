@@ -1,4 +1,4 @@
-﻿namespace Configula;
+namespace Configula;
 
 using System.Collections.Generic;
 
@@ -30,7 +30,11 @@ public sealed class QuaternionSettingField {
     WInput.DrawField();
   }
 
-  static readonly Dictionary<SettingEntryBase, QuaternionSettingField> _quaternionSettingFieldCache = new();
+  static readonly Dictionary<SettingEntryBase, QuaternionSettingField> _quaternionSettingFieldCache = [];
+
+  public static void ClearCache() {
+    _quaternionSettingFieldCache.Clear();
+  }
 
   public static void DrawQuaternion(SettingEntryBase configEntry) {
     Quaternion configValue = (Quaternion) configEntry.Get();
@@ -40,14 +44,15 @@ public sealed class QuaternionSettingField {
       quaternionField.SetValue(configValue);
 
       _quaternionSettingFieldCache[configEntry] = quaternionField;
-    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || quaternionField.GetValue() != configValue) {
+    } else if (
+        GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || !quaternionField.GetValue().Equals(configValue)) {
       quaternionField.SetValue(configValue);
     }
 
     quaternionField.DrawField();
     Quaternion value = quaternionField.GetValue();
 
-    if (value != configValue) {
+    if (!value.Equals(configValue)) {
       configEntry.Set(value);
     }
   }

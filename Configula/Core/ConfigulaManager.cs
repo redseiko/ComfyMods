@@ -1,22 +1,37 @@
-﻿namespace Configula;
+namespace Configula;
+
+using System;
+using System.Collections.Generic;
+
+using ConfigurationManager;
 
 using UnityEngine;
 
 using static PluginConfig;
 
 public static class ConfigulaManager {
-  static readonly Texture2D _tooltipBackground = GUIHelper.CreateColorTexture(1, 1, Color.black);
+  public static void BindSettingDrawHandlers() {
+    Dictionary<Type, Action<SettingEntryBase>> settingDrawHandlers = SettingFieldDrawer.SettingDrawHandlers;
 
-  static GUIStyle CreateTooltipStyle() {
-    return new(GUI.skin.box) {
-      wordWrap = true,
-      alignment = TextAnchor.MiddleCenter,
-      normal = new() {
-        background = _tooltipBackground,
-        textColor = Color.white,
-      },
-    };
+    settingDrawHandlers[typeof(Color)] = ColorSettingField.DrawColor;
+    settingDrawHandlers[typeof(float)] = FloatSettingField.DrawFloat;
+    settingDrawHandlers[typeof(Quaternion)] = QuaternionSettingField.DrawQuaternion;
+    settingDrawHandlers[typeof(string)] = StringSettingField.DrawString;
+    settingDrawHandlers[typeof(Vector2)] = Vector2SettingField.DrawVector2;
+    settingDrawHandlers[typeof(Vector3)] = Vector3SettingField.DrawVector3;
+    settingDrawHandlers[typeof(Vector4)] = Vector4SettingField.DrawVector4;
   }
+
+  public static void ClearCaches() {
+    ColorSettingField.ClearCache();
+    FloatSettingField.ClearCache();
+    QuaternionSettingField.ClearCache();
+    Vector2SettingField.ClearCache();
+    Vector3SettingField.ClearCache();
+    Vector4SettingField.ClearCache();
+  }
+
+  static readonly GUIContent _tooltipContent = new();
 
   public static void DrawTooltip(Rect area) {
     string tooltip = GUI.tooltip;
@@ -25,10 +40,11 @@ public static class ConfigulaManager {
       return;
     }
 
-    GUIContent tooltipContent = new(tooltip);
-    GUIStyle tooltipStyle = CreateTooltipStyle();
+    _tooltipContent.text = tooltip;
+
+    GUIStyle tooltipStyle = GUIResources.TooltipBox;
     float tooltipWidth = Mathf.Min(AlternateTooltipWidth.Value, area.width);
-    float tooltipHeight = tooltipStyle.CalcHeight(tooltipContent, tooltipWidth) + 10f;
+    float tooltipHeight = tooltipStyle.CalcHeight(_tooltipContent, tooltipWidth) + 10f;
     Vector2 mousePosition = Event.current.mousePosition;
 
     float x =
@@ -42,6 +58,6 @@ public static class ConfigulaManager {
 
     Rect boxRect = new(x, y, tooltipWidth, tooltipHeight);
 
-    GUI.Box(boxRect, tooltipContent, tooltipStyle);
+    GUI.Box(boxRect, _tooltipContent, tooltipStyle);
   }
 }

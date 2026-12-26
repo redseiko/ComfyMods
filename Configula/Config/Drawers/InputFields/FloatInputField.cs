@@ -5,6 +5,9 @@ using System.Globalization;
 using UnityEngine;
 
 public sealed class FloatInputField {
+  static readonly GUILayoutOption[] _labelOptions = [GUILayout.ExpandWidth(false)];
+  static readonly GUILayoutOption[] _textFieldOptions = [GUILayout.MinWidth(45f), GUILayout.ExpandWidth(true)];
+
   public string FieldLabel;
   public float CurrentValue;
   public string CurrentText;
@@ -24,13 +27,13 @@ public sealed class FloatInputField {
   }
 
   public void DrawField() {
-    GUILayout.Label(FieldLabel, GUILayout.ExpandWidth(false));
+    if (!string.IsNullOrEmpty(FieldLabel)) {
+      GUILayout.Label(FieldLabel, _labelOptions);
+    }
 
     GUIHelper.BeginColor(CurrentColor);
 
-    string textValue =
-        GUILayout.TextField(
-            CurrentText, GUIResources.WordWrapTextField.Value, GUILayout.MinWidth(45f), GUILayout.ExpandWidth(true));
+    string textValue = GUILayout.TextField(CurrentText, GUIResources.WordWrapTextField, _textFieldOptions);
 
     GUIHelper.EndColor();
 
@@ -39,7 +42,7 @@ public sealed class FloatInputField {
     }
 
     if (ShouldParse(textValue)
-        && float.TryParse(textValue, NumberStyles.Any, CultureInfo.InvariantCulture, out float result)) {
+        && float.TryParse(textValue, NumberStyles.Float, CultureInfo.InvariantCulture, out float result)) {
       CurrentValue = result;
       CurrentColor = GUI.color;
     } else {
@@ -50,7 +53,7 @@ public sealed class FloatInputField {
   }
 
   static bool ShouldParse(string text) {
-    if (text == null || text.Length <= 0) {
+    if (string.IsNullOrEmpty(text)) {
       return false;
     }
 

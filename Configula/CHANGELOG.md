@@ -1,5 +1,12 @@
 ## Changelog
 
+### 1.3.0
+
+  * Updated for the `v1.0.32` patch.
+  * Migrated to SDK-style project.
+  * Fixed input-handling issues with color and quaternion setting-drawers.
+  * Code clean-up and refactoring.
+
 ### 1.2.0
 
   * Bumped up `<LangVersion>` to C# 12.

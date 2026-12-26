@@ -1,11 +1,8 @@
-﻿namespace Configula;
+namespace Configula;
 
 using System.Collections.Generic;
-using System.Globalization;
 
 using ConfigurationManager;
-
-using UnityEngine;
 
 public sealed class FloatSettingField {
   public readonly FloatInputField ValueInput = new(string.Empty);
@@ -22,7 +19,11 @@ public sealed class FloatSettingField {
     ValueInput.DrawField();
   }
 
-  static readonly Dictionary<SettingEntryBase, FloatSettingField> _floatSettingFieldCache = new();
+  static readonly Dictionary<SettingEntryBase, FloatSettingField> _floatSettingFieldCache = [];
+
+  public static void ClearCache() {
+    _floatSettingFieldCache.Clear();
+  }
 
   public static void DrawFloat(SettingEntryBase configEntry) {
     float configValue = (float) configEntry.Get();
@@ -32,14 +33,14 @@ public sealed class FloatSettingField {
       floatField.SetValue(configValue);
 
       _floatSettingFieldCache[configEntry] = floatField;
-    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || floatField.GetValue() != configValue) {
+    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || !floatField.GetValue().Equals(configValue)) {
       floatField.SetValue(configValue);
     }
 
     floatField.DrawField();
     float value = floatField.GetValue();
 
-    if (value != configValue) {
+    if (!value.Equals(configValue)) {
       configEntry.Set(value);
     }
   }

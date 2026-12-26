@@ -1,4 +1,4 @@
-﻿namespace Configula;
+namespace Configula;
 
 using System.Collections.Generic;
 
@@ -30,7 +30,11 @@ public sealed class Vector4SettingField {
     WInput.DrawField();
   }
 
-  static readonly Dictionary<SettingEntryBase, Vector4SettingField> _vector4SettingFieldCache = new();
+  static readonly Dictionary<SettingEntryBase, Vector4SettingField> _vector4SettingFieldCache = [];
+
+  public static void ClearCache() {
+    _vector4SettingFieldCache.Clear();
+  }
 
   public static void DrawVector4(SettingEntryBase configEntry) {
     Vector4 configValue = (Vector4) configEntry.Get();
@@ -40,14 +44,14 @@ public sealed class Vector4SettingField {
       vector4Field.SetValue(configValue);
 
       _vector4SettingFieldCache[configEntry] = vector4Field;
-    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || vector4Field.GetValue() != configValue) {
+    } else if (GUIFocus.HasChanged() || GUIHelper.IsEnterPressed() || !vector4Field.GetValue().Equals(configValue)) {
       vector4Field.SetValue(configValue);
     }
 
     vector4Field.DrawField();
     Vector4 value = vector4Field.GetValue();
 
-    if (value != configValue) {
+    if (!value.Equals(configValue)) {
       configEntry.Set(value);
     }
   }
